@@ -5,6 +5,7 @@ import { X, Copy, Check, GripVertical, CheckCircle2, Circle, Ban, Plus } from 'l
 import { useTranslation } from 'react-i18next'
 import type { Note, NoteCategory } from '../../lib/supabase'
 import { CATEGORY_COLORS, DEFAULT_NOTE_COLOR } from './colors'
+import { Modal } from '../ui/Modal'
 import styles from './Notes.module.css'
 
 const COLOR_DROPDOWN_WIDTH = 140
@@ -17,7 +18,7 @@ interface Props {
   categories: NoteCategory[]
   onUpdate: (id: number, changes: Partial<Pick<Note, 'content' | 'title' | 'category_id' | 'completed'>>) => void
   onCreateCategory: CreateCategory
-  onDelete: (id: number) => void
+  onDelete: (note: Note) => void
   onDragStart: (index: number) => void
   onDragEnter: (index: number) => void
   onDragEnd: () => void
@@ -130,13 +131,8 @@ function EditNoteModal({ note, categories, onSave, onCreateCategory, onClose }: 
     onClose()
   }
 
-  return createPortal(
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <span className={styles.modalTitle}>{t('notes.editNote')}</span>
-          <button type="button" className={styles.modalClose} onClick={onClose}>✕</button>
-        </div>
+  return (
+    <Modal title={t('notes.editNote')} onClose={onClose}>
 
         <div className={styles.modalBody}>
           <input
@@ -176,9 +172,7 @@ function EditNoteModal({ note, categories, onSave, onCreateCategory, onClose }: 
             <button type="button" className={styles.modalSaveBtn} onClick={handleSave}>{t('common.save')}</button>
           )}
         </div>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }
 
@@ -313,8 +307,9 @@ export default function NoteItem({
           {/* Delete */}
           <button
             className={`${styles.iconBtn} ${styles.deleteBtn}`}
-            onClick={() => onDelete(note.id)}
+            onClick={() => onDelete(note)}
             title={t('notes.delete')}
+            aria-label={t('notes.delete')}
           >
             <X size={13} />
           </button>

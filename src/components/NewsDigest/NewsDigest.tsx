@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { RefreshCw, Sparkles, ExternalLink } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import styles from './NewsDigest.module.css'
+import { friendlyError } from '../../lib/errors'
 
 interface DigestItem {
   id: number
@@ -47,7 +48,7 @@ export default function NewsDigest() {
       .order('created_at', { ascending: false })
       .limit(10)
 
-    if (error) setError(error.message)
+    if (error) setError(friendlyError(error, 'errors.loadFailed'))
     else {
       const items = data as DigestItem[]
       setItems(items)

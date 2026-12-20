@@ -3,6 +3,7 @@ import { RefreshCw, ExternalLink, ArrowUpDown, ArrowUp, ArrowDown, Gem, Search, 
 import { supabase } from '../lib/supabase'
 import GoldPriceSummary from '../components/GoldPriceSummary/GoldPriceSummary'
 import styles from './GoldItemsPage.module.css'
+import { friendlyError } from '../lib/errors'
 
 interface GoldDeal {
   description: string
@@ -38,13 +39,13 @@ export default function GoldItemsPage() {
     try {
       const { data, error } = await supabase.rpc('get_gold_deals').limit(1000)
       if (error) {
-        setError(error.message)
+        setError(friendlyError(error, 'errors.loadFailed'))
       } else {
         setItems(data as GoldDeal[])
         setLastRefreshed(new Date())
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to fetch data')
+      setError(friendlyError(e, 'errors.loadFailed'))
     }
     setLoading(false)
   }, [])

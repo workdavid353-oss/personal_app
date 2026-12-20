@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { RefreshCw, Newspaper } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import styles from './News.module.css'
+import { friendlyError } from '../../lib/errors'
 
 interface NewsItem {
   id: number
@@ -55,7 +56,7 @@ export default function News() {
       .select('*')
       .order('published_at', { ascending: false })
       .limit(100)
-    if (error) setError(error.message)
+    if (error) setError(friendlyError(error, 'errors.loadFailed'))
     else setItems(data ?? [])
     setLoading(false)
   }

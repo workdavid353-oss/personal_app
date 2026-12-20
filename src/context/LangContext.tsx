@@ -17,6 +17,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr'
+    document.title = lang === 'he' ? 'לוח אישי' : 'Dashboard'
   }, [lang])
 
   function toggleLang() {

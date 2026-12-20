@@ -169,3 +169,8 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* Touch screens can't hover: the hint doesn't apply there. */
+@media (hover: none) {
+  .hoverHint { display: none; }
+}

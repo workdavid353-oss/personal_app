@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase'
 import type { Note } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { DEFAULT_NOTE_COLOR } from './colors'
+import { friendlyError } from '../../lib/errors'
+import { toastError } from '../ui/toast'
 
 export function useNotes() {
   const { user } = useAuth()
@@ -19,8 +21,8 @@ export function useNotes() {
       .select('*')
       .order('sort_order', { ascending: true })
 
-    if (error) setError(error.message)
-    else setNotes(data as Note[])
+    if (error) setError(friendlyError(error, 'errors.loadFailed'))
+    else { setError(null); setNotes(data as Note[]) }
     setLoading(false)
   }, [])
 
@@ -43,18 +45,22 @@ export function useNotes() {
       .select()
       .single()
 
-    if (error) setError(error.message)
+    if (error) toastError(error, 'errors.saveFailed')
     else setNotes(prev => [...prev, data as Note])
   }, [notes, user])
 
   // ─── Update content / title / category / completed ────────────────────────
   const updateNote = useCallback(
     async (id: number, changes: Partial<Pick<Note, 'content' | 'title' | 'category_id' | 'completed'>>) => {
+      const before = notes.find(n => n.id === id)
       setNotes(prev => prev.map(n => (n.id === id ? { ...n, ...changes } : n)))
       const { error } = await supabase.from('table_notes').update(changes).eq('id', id)
-      if (error) setError(error.message)
+      if (error) {
+        if (before) setNotes(prev => prev.map(n => (n.id === id ? before : n)))
+        toastError(error, 'errors.saveFailed')
+      }
     },
-    []
+    [notes]
   )
 
   // ─── Reorder (drag & drop) ────────────────────────────────────────────────
@@ -68,21 +74,23 @@ export function useNotes() {
       const updated = reordered.map((n, i) => ({ ...n, sort_order: i }))
       setNotes(updated)
 
-      // Persist all changed sort_orders
-      const promises = updated.map(n =>
+      // Persist all changed sort_orders; on failure reload the real order from the DB
+      const results = await Promise.all(updated.map(n =>
         supabase.from('table_notes').update({ sort_order: n.sort_order }).eq('id', n.id)
-      )
-      await Promise.all(promises)
+      ))
+      const failed = results.find(r => r.error)
+      if (failed) { toastError(failed.error, 'errors.saveFailed'); fetchNotes() }
     },
-    [notes]
+    [notes, fetchNotes]
   )
 
   // ─── Delete ───────────────────────────────────────────────────────────────
   const deleteNote = useCallback(async (id: number) => {
-    setNotes(prev => prev.filter(n => n.id !== id))
     const { error } = await supabase.from('table_notes').delete().eq('id', id)
-    if (error) setError(error.message)
+    if (error) { toastError(error, 'errors.deleteFailed'); return false }
+    setNotes(prev => prev.filter(n => n.id !== id))
+    return true
   }, [])
 
-  return { notes, loading, error, addNote, updateNote, reorderNotes, deleteNote }
+  return { notes, loading, error, refetch: fetchNotes, addNote, updateNote, reorderNotes, deleteNote }
 }

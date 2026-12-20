@@ -17,7 +17,7 @@
 .temp sup {
   font-size: 34px;
   vertical-align: super;
-  margin-left: 2px;
+  margin-inline-start: 2px;
   color: var(--accent);
 }
 .meta { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; }

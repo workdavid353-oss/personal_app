@@ -14,6 +14,7 @@
 .spin { animation: spin 0.8s linear infinite; }
 
 .refreshedAt {
+  align-self: center;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--ink-4);
@@ -56,9 +57,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
-[dir="rtl"] .sortBar { margin-left: 0; margin-right: auto; }
 
 .sortChip {
   display: inline-flex;
@@ -124,7 +124,7 @@
 }
 .karatsBadge {
   position: absolute;
-  top: 8px; right: 8px;
+  top: 8px; inset-inline-end: 8px;
   font-family: var(--font-mono);
   font-size: 12px; font-weight: 600;
   padding: 3px 7px;
@@ -133,7 +133,6 @@
   color: var(--ink);
   backdrop-filter: blur(4px);
 }
-[dir="rtl"] .karatsBadge { right: auto; left: 8px; }
 
 .itemBody {
   padding: 14px 16px 16px;
@@ -215,6 +214,7 @@
 
 /* ─── Mobile ─── */
 @media (max-width: 768px) {
-  .content { padding: 12px; }
+  .content { padding: 0; }   /* the app body already pads 12px on phones */
+  .refreshedAt { display: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 }

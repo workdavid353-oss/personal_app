@@ -11,7 +11,7 @@
   font: inherit;
   font-size: 13.5px;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 .trigger:hover { border-color: var(--ink-4); }
 .triggerIcon { color: var(--ink-3); flex-shrink: 0; }

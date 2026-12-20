@@ -7,8 +7,9 @@
 }
 
 .thumb {
-  float: right;
-  margin: 0 0 8px 12px;
+  float: inline-end;
+  margin: 0 0 8px;
+  margin-inline-start: 12px;
   width: 82px;
   height: 82px;
   object-fit: cover;

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { CloudSun, MapPin } from 'lucide-react'
 import { useWidgetSettings } from '../../context/WidgetSettingsContext'
 import styles from './Weather.module.css'
+import { friendlyError } from '../../lib/errors'
 
 // ─── Types ────────────────────────────────────────────────────
 interface WeatherData {
@@ -112,14 +113,17 @@ export default function Weather() {
         `https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${encodeURIComponent(resolvedQuery)}&days=5&lang=he`
       )
       if (!res.ok) {
-        const err = await res.json()
-        throw new Error(err.error?.message || t('weather.errorLoading'))
+        const err = await res.json().catch(() => null)
+        // WeatherAPI code 1006 = no matching location; anything else is a generic load error.
+        throw new Error(err?.error?.code === 1006 ? t('weather.locationNotFound') : t('weather.errorLoading'))
       }
       const json: WeatherData = await res.json()
       setData(json)
       setActiveLocation(resolvedQuery)
-    } catch (e: any) {
-      setError(e.message)
+    } catch (e) {
+      // Our own messages above are already translated; network/other errors get a friendly one.
+      const msg = e instanceof Error ? e.message : ''
+      setError(msg === t('weather.locationNotFound') || msg === t('weather.errorLoading') ? msg : friendlyError(e, 'weather.errorLoading'))
       setData(null)
     } finally {
       setLoading(false)

@@ -6,6 +6,11 @@ import type { Todo } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import DatePicker from './DatePicker'
 import { getNextOccurrence, needsRollover, WEEKDAY_KEYS } from './recurrence'
+import { Modal } from '../ui/Modal'
+import { EmptyState } from '../ui/EmptyState'
+import { confirmDialog } from '../ui/confirm'
+import { toastError } from '../ui/toast'
+import { friendlyError } from '../../lib/errors'
 import styles from './Todos.module.css'
 
 // ─── helpers ────────────────────────────────────────────────
@@ -75,12 +80,7 @@ function AddTodoForm({ onAdd, existingTags, onClose }: AddTodoFormProps) {
   }
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <form className={styles.modal} onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-        <div className={styles.modalHeader}>
-          <span className={styles.modalTitle}>{t('todos.newTask')}</span>
-          <button type="button" className={styles.modalClose} onClick={onClose}>✕</button>
-        </div>
+    <Modal title={t('todos.newTask')} onClose={onClose} onSubmit={handleSubmit}>
 
         <div className={styles.modalBody}>
           <input
@@ -127,7 +127,7 @@ function AddTodoForm({ onAdd, existingTags, onClose }: AddTodoFormProps) {
             <label className={styles.label}>{t('todos.repeat')}</label>
             <select
               className={styles.sortSelect}
-              style={{ marginLeft: 0, width: 'fit-content' }}
+              style={{ marginInlineStart: 0, width: 'fit-content' }}
               value={recurrenceType}
               onChange={e => setRecurrenceType(e.target.value as Todo['recurrence_type'])}
             >
@@ -190,8 +190,7 @@ function AddTodoForm({ onAdd, existingTags, onClose }: AddTodoFormProps) {
             {loading ? '...' : t('todos.addTask')}
           </button>
         </div>
-      </form>
-    </div>
+    </Modal>
   )
 }
 
@@ -200,7 +199,7 @@ interface EditTodoModalProps {
   todo: Todo
   existingTags: string[]
   onSave: (id: number, changes: Partial<Todo>) => void
-  onDelete: (id: number) => void
+  onDelete: (todo: Todo) => Promise<boolean>
   onClose: () => void
 }
 
@@ -243,12 +242,7 @@ function EditTodoModal({ todo, existingTags, onSave, onDelete, onClose }: EditTo
   }
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <span className={styles.modalTitle}>{t('todos.editTask')}</span>
-          <button className={styles.modalClose} onClick={onClose}>✕</button>
-        </div>
+    <Modal title={t('todos.editTask')} onClose={onClose}>
 
         <div className={styles.modalBody}>
           <input
@@ -294,7 +288,7 @@ function EditTodoModal({ todo, existingTags, onSave, onDelete, onClose }: EditTo
             <label className={styles.label}>{t('todos.repeat')}</label>
             <select
               className={styles.sortSelect}
-              style={{ marginLeft: 0, width: 'fit-content' }}
+              style={{ marginInlineStart: 0, width: 'fit-content' }}
               value={recurrenceType}
               onChange={e => setRecurrenceType(e.target.value as Todo['recurrence_type'])}
             >
@@ -352,7 +346,7 @@ function EditTodoModal({ todo, existingTags, onSave, onDelete, onClose }: EditTo
         </div>
 
         <div className={styles.modalActions}>
-          <button type="button" className={styles.dangerBtn} onClick={() => { onDelete(todo.id); onClose() }}>
+          <button type="button" className={styles.dangerBtn} onClick={async () => { if (await onDelete(todo)) onClose() }}>
             {t('todos.deleteTask')}
           </button>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -362,8 +356,7 @@ function EditTodoModal({ todo, existingTags, onSave, onDelete, onClose }: EditTo
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -371,7 +364,7 @@ function EditTodoModal({ todo, existingTags, onSave, onDelete, onClose }: EditTo
 interface TodoItemProps {
   todo: Todo
   onToggle: (id: number, completed: boolean) => void
-  onDelete: (id: number) => void
+  onDelete: (todo: Todo) => Promise<boolean>
   onOpen: (todo: Todo) => void
   dragHandleProps: {
     draggable: boolean
@@ -427,7 +420,7 @@ function TodoItem({ todo, onToggle, onDelete, onOpen, dragHandleProps, isDragOve
         </div>
 
         <div className={styles.itemActions}>
-          <button className={styles.deleteBtn} onClick={() => onDelete(todo.id)} title={t('todos.deleteTask')}>✕</button>
+          <button className={styles.deleteBtn} onClick={() => onDelete(todo)} title={t('todos.deleteTask')} aria-label={t('todos.deleteTask')}>✕</button>
         </div>
       </div>
     </div>
@@ -464,7 +457,8 @@ export default function Todos() {
       .select('*')
       .eq('user_id', user!.id)
       .order('sort_order', { ascending: true })
-    if (error) { setError(error.message); setLoading(false); return }
+    if (error) { setError(friendlyError(error, 'errors.loadFailed')); setLoading(false); return }
+    setError(null)
 
     const fetched: Todo[] = (data ?? []).map((t: Todo) => ({
       ...t,
@@ -477,7 +471,8 @@ export default function Todos() {
         const nextDate = getNextOccurrence(t.due_date, t.recurrence_type, t.recurrence_weekdays, new Date())
         if (!nextDate) return t
         const changes = { due_date: nextDate, completed: false, updated_at: new Date().toISOString() }
-        await supabase.from('table_todos').update(changes).eq('id', t.id)
+        const { error } = await supabase.from('table_todos').update(changes).eq('id', t.id)
+        if (error) { toastError(error, 'errors.saveFailed'); return t }
         return { ...t, ...changes }
       })
     )
@@ -493,36 +488,47 @@ export default function Todos() {
       .insert([{ ...todo, completed: false, sort_order: maxOrder, user_id: user?.id ?? null }])
       .select()
       .single()
-    if (error) { alert('שגיאה: ' + error.message); return }
+    if (error) { toastError(error, 'errors.saveFailed'); return }
     setTodos(prev => [...prev, data])
     setShowForm(false)
   }
 
   // ── toggle ──
   async function handleToggle(id: number, current: boolean) {
+    // Optimistic: flip now, undo if the save fails.
+    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: !current } : t))
     const { error } = await supabase
       .from('table_todos')
       .update({ completed: !current, updated_at: new Date().toISOString() })
       .eq('id', id)
-    if (error) return
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: !current } : t))
+    if (error) {
+      setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: current } : t))
+      toastError(error, 'errors.saveFailed')
+    }
   }
 
-  // ── delete ──
-  async function handleDelete(id: number) {
-    const { error } = await supabase.from('table_todos').delete().eq('id', id)
-    if (error) return
-    setTodos(prev => prev.filter(t => t.id !== id))
+  // ── delete (asks first) ──
+  async function handleDelete(todo: Todo): Promise<boolean> {
+    const ok = await confirmDialog({ title: t('confirm.deleteTask'), body: todo.title, danger: true })
+    if (!ok) return false
+    const { error } = await supabase.from('table_todos').delete().eq('id', todo.id)
+    if (error) { toastError(error, 'errors.deleteFailed'); return false }
+    setTodos(prev => prev.filter(x => x.id !== todo.id))
+    return true
   }
 
   // ── update ──
   async function handleUpdate(id: number, changes: Partial<Todo>) {
+    const before = todos.find(t => t.id === id)
+    setTodos(prev => prev.map(t => t.id === id ? { ...t, ...changes } : t))
     const { error } = await supabase
       .from('table_todos')
       .update({ ...changes, updated_at: new Date().toISOString() })
       .eq('id', id)
-    if (error) return
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, ...changes } : t))
+    if (error) {
+      if (before) setTodos(prev => prev.map(t => t.id === id ? before : t))
+      toastError(error, 'errors.saveFailed')
+    }
   }
 
   // ── drag & drop ──
@@ -546,12 +552,15 @@ export default function Todos() {
     const [moved] = reordered.splice(from, 1)
     reordered.splice(to, 0, moved)
     const updated = reordered.map((t, i) => ({ ...t, sort_order: i }))
+    const previous = todos
     setTodos(updated)
 
-    // persist in batch
-    await Promise.all(
+    // persist in batch; undo the move if any save fails
+    const results = await Promise.all(
       updated.map(t => supabase.from('table_todos').update({ sort_order: t.sort_order }).eq('id', t.id))
     )
+    const failed = results.find(r => r.error)
+    if (failed) { setTodos(previous); toastError(failed.error, 'errors.saveFailed') }
     dragId.current = null
     setDragOverId(null)
   }
@@ -653,11 +662,14 @@ export default function Todos() {
 
       {/* List */}
       <div className={styles.todoList}>
-        {loading && <div className={styles.empty}>{t('common.loading')}</div>}
+        {loading && <EmptyState>{t('common.loading')}</EmptyState>}
+        {!loading && error && (
+          <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchTodos }}>{error}</EmptyState>
+        )}
         {!loading && !error && visible.length === 0 && (
-          <div className={styles.empty}>
+          <EmptyState>
             {filter === 'completed' ? t('todos.noCompleted', 'No completed tasks') : t('todos.noTasks', 'No tasks')}
-          </div>
+          </EmptyState>
         )}
         {visible.map(todo => (
           <TodoItem

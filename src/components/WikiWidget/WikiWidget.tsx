@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { ReactElement } from 'react'
 import { RefreshCw, BookOpen, ExternalLink } from 'lucide-react'
+import i18n from '../../i18n'
 import styles from './WikiWidget.module.css'
 
 type WikiLang = 'en' | 'he'
@@ -28,7 +29,7 @@ export default function WikiWidget(): ReactElement {
       const data = await res.json() as WikiSummary
       setArticle(data)
     } catch {
-      setError('Could not load article')
+      setError(i18n.t('errors.loadFailed'))
     } finally {
       setLoading(false)
     }

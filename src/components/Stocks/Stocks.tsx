@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useStocks } from './useStocks'
 import StockCard from './StockCard'
 import styles from './Stocks.module.css'
+import { toastError } from '../ui/toast'
 
 const DEFAULT_FAVORITES = ['AAPL', 'TSLA', 'NVDA']
 
@@ -28,12 +29,15 @@ export default function Stocks() {
     if (!user) return
     async function load() {
       setLoading(true)
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('user_stocks')
         .select('id, symbol, sort_order')
         .eq('user_id', user!.id)
         .order('sort_order')
-      if (data && data.length > 0) {
+      if (error) {
+        // Don't seed defaults on a failed read: that would re-add stocks the user removed.
+        toastError(error, 'errors.loadFailed')
+      } else if (data.length > 0) {
         setDbStocks(data)
       } else {
         // Seed defaults for new users
@@ -52,7 +56,8 @@ export default function Stocks() {
     }))
     // ignoreDuplicates means a racing double-insert (e.g. StrictMode's double effect) is a no-op
     // rather than a second row; re-read the table afterward so both calls converge on the same state.
-    await supabase.from('user_stocks').upsert(rows, { onConflict: 'user_id,symbol', ignoreDuplicates: true })
+    const seed = await supabase.from('user_stocks').upsert(rows, { onConflict: 'user_id,symbol', ignoreDuplicates: true })
+    if (seed.error) { toastError(seed.error, 'errors.saveFailed'); return }
     const { data } = await supabase
       .from('user_stocks')
       .select('id, symbol, sort_order')
@@ -71,12 +76,13 @@ export default function Stocks() {
     const sym = input.trim().toUpperCase()
     if (!sym || favorites.includes(sym)) { setInput(''); return }
     const sort_order = dbStocks.length ? Math.max(...dbStocks.map(s => s.sort_order)) + 1 : 0
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('user_stocks')
       .insert([{ user_id: user!.id, symbol: sym, sort_order }])
       .select('id, symbol, sort_order')
       .single()
-    if (data) setDbStocks(prev => [...prev, data])
+    if (error) { toastError(error, 'errors.saveFailed'); return }   // keep the typed symbol
+    setDbStocks(prev => [...prev, data])
     setInput('')
   }
 
@@ -84,7 +90,8 @@ export default function Stocks() {
   async function removeStock(sym: string) {
     const row = dbStocks.find(s => s.symbol === sym)
     if (!row) return
-    await supabase.from('user_stocks').delete().eq('id', row.id)
+    const { error } = await supabase.from('user_stocks').delete().eq('id', row.id)
+    if (error) { toastError(error, 'errors.deleteFailed'); return }
     setDbStocks(prev => prev.filter(s => s.symbol !== sym))
   }
 

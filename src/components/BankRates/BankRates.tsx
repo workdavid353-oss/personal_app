@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabase'
 import type { BankRate } from '../../lib/supabase'
 import styles from './BankRates.module.css'
+import { friendlyError } from '../../lib/errors'
 
 const CURRENCY_GLYPHS: Record<string, string> = {
   USD: '$', EUR: '€', GBP: '£', JPY: '¥', CHF: '₣',
@@ -31,7 +32,7 @@ export default function BankRates() {
       .select('*')
       .order('currency')
 
-    if (error) setError(error.message)
+    if (error) setError(friendlyError(error, 'errors.loadFailed'))
     else {
       const fetched = data as BankRate[]
       setRates(fetched)
@@ -174,7 +175,7 @@ export default function BankRates() {
               <span className={styles.name}>{name}</span>
               <span className={styles.rate}>
                 {rate.rate.toFixed(3)}
-                {rate.unit > 1 && <span style={{ fontSize: 13, color: 'var(--ink-3)', marginLeft: 2 }}> /{rate.unit}</span>}
+                {rate.unit > 1 && <span style={{ fontSize: 13, color: 'var(--ink-3)', marginInlineStart: 2 }}> /{rate.unit}</span>}
               </span>
               <span className={`${styles.delta} ${isUp ? styles.up : isDown ? styles.down : ''}`}>
                 {isUp ? '▲' : isDown ? '▼' : '–'} {Math.abs(rate.change).toFixed(3)}

@@ -6,11 +6,14 @@ import { useNotes } from './useNotes'
 import { useNoteCategories } from './useNoteCategories'
 import NoteItem from './NoteItem'
 import CategoryBar, { type CategoryFilter } from './CategoryBar'
+import { EmptyState } from '../ui/EmptyState'
+import { confirmDialog } from '../ui/confirm'
+import type { Note } from '../../lib/supabase'
 import styles from './Notes.module.css'
 
 export default function Notes() {
   const { t } = useTranslation()
-  const { notes, loading, error, addNote, updateNote, reorderNotes, deleteNote } = useNotes()
+  const { notes, loading, error, refetch, addNote, updateNote, reorderNotes, deleteNote } = useNotes()
   const { categories, addCategory, updateCategory, deleteCategory } = useNoteCategories()
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all')
   const dragIndex = useRef<number | null>(null)
@@ -25,10 +28,27 @@ export default function Notes() {
 
   const handleAddNote = () => addNote(typeof activeFilter === 'number' ? activeFilter : null)
 
-  const handleDeleteCategory = (id: number) => {
-    deleteCategory(id)
+  const handleDeleteCategory = async (id: number) => {
+    const cat = categories.find(c => c.id === id)
+    const ok = await confirmDialog({
+      title: t('confirm.deleteCategory', { name: cat?.name ?? '' }),
+      body: notes.some(n => n.category_id === id) ? t('confirm.deleteCategoryBody') : undefined,
+      danger: true,
+    })
+    if (!ok) return
+    if (!(await deleteCategory(id))) return
+    // The DB sets category_id to null (on delete set null); mirror that locally.
     notes.forEach(n => { if (n.category_id === id) updateNote(n.id, { category_id: null }) })
     if (activeFilter === id) setActiveFilter('all')
+  }
+
+  // Empty notes (nothing typed yet) go without asking.
+  const handleDeleteNote = async (note: Note) => {
+    if (note.title?.trim() || note.content.trim()) {
+      const ok = await confirmDialog({ title: t('confirm.deleteNote'), body: note.title || undefined, danger: true })
+      if (!ok) return
+    }
+    deleteNote(note.id)
   }
 
   const visibleNotes = notes.filter(n => {
@@ -47,7 +67,6 @@ export default function Notes() {
         <span className="card-title">{t('notes.title', 'Notes')}</span>
         <span className="card-subtitle">scratch pad</span>
         <div className="card-tools">
-          {error && <span style={{ fontSize: 11, color: 'var(--coral)' }}>{t('common.error')}</span>}
           <button className="tool" onClick={handleAddNote} disabled={loading} title={t('notes.new')}>
             {loading ? <Loader2 size={13} className={styles.spin} /> : <Plus size={13} />}
           </button>
@@ -73,18 +92,18 @@ export default function Notes() {
             categories={categories}
             onUpdate={updateNote}
             onCreateCategory={addCategory}
-            onDelete={deleteNote}
+            onDelete={handleDeleteNote}
             onDragStart={handleDragStart}
             onDragEnter={handleDragEnter}
             onDragEnd={handleDragEnd}
           />
         ))}
 
-        {visibleNotes.length === 0 && !loading && (
-          <div className={styles.emptyState}>
-            <span>{t('notes.empty')}</span>
-            <button onClick={handleAddNote}>{t('notes.createFirst')}</button>
-          </div>
+        {error && !loading && (
+          <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: refetch }}>{error}</EmptyState>
+        )}
+        {visibleNotes.length === 0 && !loading && !error && (
+          <EmptyState action={{ label: t('notes.createFirst'), onClick: handleAddNote }}>{t('notes.empty')}</EmptyState>
         )}
       </div>
     </div>

@@ -1,13 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Pencil, Check, EyeOff, Eye, Trash2, KeyRound, User, GripVertical, X, Menu, ChevronDown, Search, LogOut
+  Pencil, Check, EyeOff, Eye, Trash2, KeyRound, User, GripVertical, Menu, ChevronDown, Search, LogOut
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { table_links_group, table_links } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useMasterPassword } from '../../context/MasterPasswordContext'
 import { encryptPassword, decryptPassword, isEncrypted } from '../../lib/crypto'
+import { Modal } from '../ui/Modal'
+import { confirmDialog } from '../ui/confirm'
+import { toastError } from '../ui/toast'
+import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
 import styles from './Sidebar.module.css'
 
 const GROUP_PALETTE = [
@@ -29,33 +33,6 @@ interface LinkExt extends table_links {
   sort_order: number
   username: string | null
   password: string | null
-}
-
-// ─── Modal ───────────────────────────────────────────────────
-interface ModalProps {
-  title: string
-  onClose: () => void
-  children: React.ReactNode
-}
-
-function Modal({ title, onClose, children }: ModalProps) {
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <span className={styles.modalTitle}>{title}</span>
-          <button className={styles.modalClose} onClick={onClose}><X size={16} /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
 }
 
 // ─── Group Edit Modal ─────────────────────────────────────────
@@ -197,9 +174,14 @@ function LinkModal({ link, groupId, onSave, onDelete, onClose }: LinkModalProps)
 }
 
 // ─── Main Sidebar ─────────────────────────────────────────────
-interface SidebarProps { onToast?: (msg: string) => void }
+interface SidebarProps {
+  onToast?: (msg: string) => void
+  /** Phone drawer state; the open button lives in the app's top bar. */
+  mobileOpen: boolean
+  onMobileOpenChange: (open: boolean) => void
+}
 
-export function Sidebar({ onToast }: SidebarProps) {
+export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen }: SidebarProps) {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
   const [searchQuery, setSearchQuery] = useState('')
@@ -213,8 +195,18 @@ export function Sidebar({ onToast }: SidebarProps) {
   const [links, setLinks] = useState<LinkExt[]>([])
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  // Desktop: ☰ folds the sidebar to a narrow strip (only the ☰ button). Remembered across visits.
+  const [collapsedPref, setCollapsedPref] = useState(() => localStorage.getItem('sidebar-collapsed') === '1')
+  function setCollapsed(update: (prev: boolean) => boolean) {
+    setCollapsedPref(prev => {
+      const next = update(prev)
+      localStorage.setItem('sidebar-collapsed', next ? '1' : '0')
+      return next
+    })
+  }
+  const isMobile = useMediaQuery(MOBILE_QUERY)
+  // The phone drawer always shows the full sidebar, even if it was collapsed on desktop.
+  const collapsed = collapsedPref && !isMobile
   const [collapsedGroups, setCollapsedGroups] = useState<Set<number>>(new Set())
 
   function toggleGroup(id: number) {
@@ -225,8 +217,16 @@ export function Sidebar({ onToast }: SidebarProps) {
     })
   }
 
+  // Drawer: Escape closes it.
+  useEffect(() => {
+    if (!mobileOpen) return
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setMobileOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen, setMobileOpen])
+
   function handleHamburgerClick() {
-    if (window.innerWidth <= 768) {
+    if (isMobile) {
       setMobileOpen(false)
     } else {
       setCollapsed(x => !x)
@@ -250,6 +250,7 @@ export function Sidebar({ onToast }: SidebarProps) {
       supabase.from('table_links_group').select('*').eq('user_id', user!.id).order('sort_order').order('created_at'),
       supabase.from('table_links').select('*').eq('user_id', user!.id).order('sort_order').order('created_at'),
     ])
+    if (groupsRes.error || linksRes.error) toastError(groupsRes.error ?? linksRes.error, 'errors.loadFailed')
     const loadedGroups = groupsRes.data ?? []
     setGroups(loadedGroups)
     setLinks(linksRes.data ?? [])
@@ -260,39 +261,53 @@ export function Sidebar({ onToast }: SidebarProps) {
   // ── toggle group visibility ──
   async function toggleGroupVisible(g: GroupExt) {
     const newVal = !g.visible
-    await supabase.from('table_links_group').update({ visible: newVal }).eq('id', g.id)
+    const { error } = await supabase.from('table_links_group').update({ visible: newVal }).eq('id', g.id)
+    if (error) { toastError(error, 'errors.saveFailed'); return }
     setGroups(prev => prev.map(x => x.id === g.id ? { ...x, visible: newVal } : x))
   }
 
   // ── toggle link visibility ──
   async function toggleLinkVisible(l: LinkExt) {
     const newVal = !l.visible
-    await supabase.from('table_links').update({ visible: newVal }).eq('id', l.id)
+    const { error } = await supabase.from('table_links').update({ visible: newVal }).eq('id', l.id)
+    if (error) { toastError(error, 'errors.saveFailed'); return }
     setLinks(prev => prev.map(x => x.id === l.id ? { ...x, visible: newVal } : x))
   }
 
   // ── save group ──
   async function saveGroup(data: Partial<GroupExt>, id?: number) {
     if (id) {
-      await supabase.from('table_links_group').update(data).eq('id', id)
+      const { error } = await supabase.from('table_links_group').update(data).eq('id', id)
+      if (error) { toastError(error, 'errors.saveFailed'); return }   // keep the modal open so nothing typed is lost
       setGroups(prev => prev.map(g => g.id === id ? { ...g, ...data } : g))
     } else {
       const maxOrder = groups.length ? Math.max(...groups.map(g => g.sort_order ?? 0)) + 1 : 0
-      const { data: newGroup } = await supabase
+      const { data: newGroup, error } = await supabase
         .from('table_links_group')
         .insert([{ ...data, sort_order: maxOrder, user_id: user?.id ?? null }])
         .select().single()
-      if (newGroup) setGroups(prev => [...prev, newGroup])
+      if (error || !newGroup) { toastError(error, 'errors.saveFailed'); return }
+      setGroups(prev => [...prev, newGroup])
     }
     setGroupModal(null)
   }
 
-  // ── delete group ──
-  async function deleteGroup(id: number) {
-    await supabase.from('table_links').delete().eq('group_link_id', id)
-    await supabase.from('table_links_group').delete().eq('id', id)
-    setGroups(prev => prev.filter(g => g.id !== id))
-    setLinks(prev => prev.filter(l => l.group_link_id !== id))
+  // ── delete group (and all its links) ──
+  async function deleteGroup(group: GroupExt) {
+    const count = links.filter(l => l.group_link_id === group.id).length
+    const ok = await confirmDialog({
+      title: t('confirm.deleteGroup', { name: group.group_name }),
+      body: count > 0 ? t('confirm.deleteGroupBody', { count }) : undefined,
+      danger: true,
+    })
+    if (!ok) return
+    const linksRes = await supabase.from('table_links').delete().eq('group_link_id', group.id)
+    if (linksRes.error) { toastError(linksRes.error, 'errors.deleteFailed'); return }
+    // Links are gone now; reflect that even if the group delete below fails.
+    setLinks(prev => prev.filter(l => l.group_link_id !== group.id))
+    const groupRes = await supabase.from('table_links_group').delete().eq('id', group.id)
+    if (groupRes.error) { toastError(groupRes.error, 'errors.deleteFailed'); return }
+    setGroups(prev => prev.filter(g => g.id !== group.id))
     setGroupModal(null)
   }
 
@@ -300,24 +315,29 @@ export function Sidebar({ onToast }: SidebarProps) {
   async function saveLink(data: Partial<LinkExt>, id?: number) {
     const encryptedData = { ...data, password: await maybeEncrypt(data.password ?? null) }
     if (id) {
-      await supabase.from('table_links').update(encryptedData).eq('id', id)
+      const { error } = await supabase.from('table_links').update(encryptedData).eq('id', id)
+      if (error) { toastError(error, 'errors.saveFailed'); return }   // keep the modal open so nothing typed is lost
       setLinks(prev => prev.map(l => l.id === id ? { ...l, ...encryptedData } : l))
     } else {
       const groupLinks = links.filter(l => l.group_link_id === data.group_link_id)
       const maxOrder = groupLinks.length ? Math.max(...groupLinks.map(l => l.sort_order ?? 0)) + 1 : 0
-      const { data: newLink } = await supabase
+      const { data: newLink, error } = await supabase
         .from('table_links')
         .insert([{ ...encryptedData, sort_order: maxOrder, user_id: user?.id ?? null }])
         .select().single()
-      if (newLink) setLinks(prev => [...prev, newLink])
+      if (error || !newLink) { toastError(error, 'errors.saveFailed'); return }
+      setLinks(prev => [...prev, newLink])
     }
     setLinkModal(null)
   }
 
   // ── delete link ──
-  async function deleteLink(id: number) {
-    await supabase.from('table_links').delete().eq('id', id)
-    setLinks(prev => prev.filter(l => l.id !== id))
+  async function deleteLink(link: LinkExt) {
+    const ok = await confirmDialog({ title: t('confirm.deleteLink', { name: link.link_name }), danger: true })
+    if (!ok) return
+    const { error } = await supabase.from('table_links').delete().eq('id', link.id)
+    if (error) { toastError(error, 'errors.deleteFailed'); return }
+    setLinks(prev => prev.filter(l => l.id !== link.id))
     setLinkModal(null)
   }
 
@@ -332,8 +352,11 @@ export function Sidebar({ onToast }: SidebarProps) {
     const [moved] = reordered.splice(from, 1)
     reordered.splice(to, 0, moved)
     const updated = reordered.map((g, i) => ({ ...g, sort_order: i }))
+    const previous = groups
     setGroups(updated)
-    await Promise.all(updated.map(g => supabase.from('table_links_group').update({ sort_order: g.sort_order }).eq('id', g.id)))
+    const results = await Promise.all(updated.map(g => supabase.from('table_links_group').update({ sort_order: g.sort_order }).eq('id', g.id)))
+    const failed = results.find(r => r.error)
+    if (failed) { setGroups(previous); toastError(failed.error, 'errors.saveFailed') }
     dragGroupId.current = null
     setDragOverGroupId(null)
   }
@@ -421,22 +444,24 @@ export function Sidebar({ onToast }: SidebarProps) {
 
   return (
     <>
-      {/* Mobile hamburger */}
-      <button
-        className={`${styles.mobileHamburger} ${mobileOpen ? styles.mobileHamburgerHidden : ''}`}
-        onClick={() => setMobileOpen(true)}
-        aria-label={t('sidebar.expand')}
-      >
-        <Menu size={18} />
-      </button>
-
       {mobileOpen && <div className={styles.backdrop} onClick={() => setMobileOpen(false)} />}
 
-    <nav className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${mobileOpen ? styles.mobileOpen : ''}`}>
+    <nav
+      id="app-sidebar"
+      className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${mobileOpen ? styles.mobileOpen : ''}`}
+      aria-hidden={isMobile && !mobileOpen ? true : undefined}
+      inert={isMobile && !mobileOpen ? true : undefined}
+    >
       {/* Header */}
       <div className={styles.sidebarHeader}>
         {collapsed ? (
-          <button className={styles.hamburger} onClick={handleHamburgerClick}>
+          <button
+            className={styles.hamburger}
+            onClick={handleHamburgerClick}
+            title={t('sidebar.expand')}
+            aria-label={t('sidebar.expand')}
+            aria-expanded={false}
+          >
             <Menu size={16} />
           </button>
         ) : (
@@ -487,33 +512,6 @@ export function Sidebar({ onToast }: SidebarProps) {
       )}
 
       {!collapsed && loading && <div className={styles.loading}>{t('common.loading')}</div>}
-
-      {/* Collapsed — only favicons */}
-      {collapsed && (
-        <div className={styles.collapsedLinks}>
-          {links.filter(l => l.visible !== false).map(link => {
-            try {
-              return (
-                <a
-                  key={link.id}
-                  href={link.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.collapsedLink}
-                  title={link.link_name}
-                >
-                  <img
-                    src={`https://icons.duckduckgo.com/ip3/${new URL(link.link).hostname}.ico`}
-                    alt={link.link_name}
-                    className={styles.favicon}
-                    onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
-                  />
-                </a>
-              )
-            } catch { return null }
-          })}
-        </div>
-      )}
 
       {/* Groups — full mode only */}
       {!collapsed && (
@@ -728,7 +726,7 @@ export function Sidebar({ onToast }: SidebarProps) {
           group={groupModal.group}
           onClose={() => setGroupModal(null)}
           onSave={data => saveGroup(data, groupModal.group?.id)}
-          onDelete={groupModal.group ? () => deleteGroup(groupModal.group!.id) : undefined}
+          onDelete={groupModal.group ? () => deleteGroup(groupModal.group!) : undefined}
         />
       )}
 
@@ -738,7 +736,7 @@ export function Sidebar({ onToast }: SidebarProps) {
           groupId={linkModal.groupId}
           onClose={() => setLinkModal(null)}
           onSave={data => saveLink(data, linkModal.link?.id)}
-          onDelete={linkModal.link ? () => deleteLink(linkModal.link!.id) : undefined}
+          onDelete={linkModal.link ? () => deleteLink(linkModal.link!) : undefined}
         />
       )}
     </nav>

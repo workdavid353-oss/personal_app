@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
+import { toastError } from '../components/ui/toast'
 
 export type WidgetKey = 'todos' | 'weather' | 'news' | 'notes' | 'stocks' | 'newsDigest' | 'bankRates' | 'wiki' | 'spanishReader'
 export type ColKey = 'col1' | 'col2' | 'col3'
@@ -82,7 +83,7 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
           .maybeSingle()
 
         if (error) {
-          console.error('Failed to load widget settings:', error.message)
+          toastError(error, 'errors.loadFailed')
         } else {
           if (data?.widgets)       setWidgets({ ...DEFAULTS, ...data.widgets })
           if (data?.widget_layout) setWidgetLayout(normalizeLayout(data.widget_layout))
@@ -115,7 +116,7 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
     if (user) {
       const { error } = await supabase.from('user_settings')
         .upsert({ user_id: user.id, widgets: updated }, { onConflict: 'user_id' })
-      if (error) { console.error('Failed to save widget visibility:', error.message); setWidgets(previous) }
+      if (error) { toastError(error, 'errors.saveFailed'); setWidgets(previous) }
     }
   }
 
@@ -125,7 +126,7 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
     if (user) {
       const { error } = await supabase.from('user_settings')
         .upsert({ user_id: user.id, widget_layout: layout }, { onConflict: 'user_id' })
-      if (error) { console.error('Failed to save widget layout:', error.message); setWidgetLayout(previous) }
+      if (error) { toastError(error, 'errors.saveFailed'); setWidgetLayout(previous) }
     }
   }
 
@@ -136,7 +137,7 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
     if (user) {
       const { error } = await supabase.from('user_settings')
         .upsert({ user_id: user.id, widget_prefs: updated }, { onConflict: 'user_id' })
-      if (error) { console.error('Failed to save widget prefs:', error.message); setWidgetPrefs(previous) }
+      if (error) { toastError(error, 'errors.saveFailed'); setWidgetPrefs(previous) }
     }
   }
 
@@ -153,7 +154,7 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.from('user_settings')
         .upsert({ user_id: user.id, widget_prefs: updatedPrefs }, { onConflict: 'user_id' })
       if (error) {
-        console.error('Failed to save widget collapse state:', error.message)
+        toastError(error, 'errors.saveFailed')
         setWidgetCollapsed(previousCollapsed)
         setWidgetPrefs(previousPrefs)
       }

@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import type { ReactElement } from 'react'
 import { RefreshCw, BookOpen, Play, Pause, Square } from 'lucide-react'
 import { useWidgetSettings } from '../../context/WidgetSettingsContext'
+import i18n from '../../i18n'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import styles from './SpanishReader.module.css'
 
 type TransLang  = 'en' | 'he'
@@ -80,6 +82,7 @@ export default function SpanishReader(): ReactElement {
 
   const cache          = useRef<Map<string, string>>(new Map())
   const hoverTimer     = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isTouch        = useMediaQuery('(hover: none)')
   const leaveTimer     = useRef<ReturnType<typeof setTimeout> | null>(null)
   const chunksRef      = useRef<string[]>([])
   const offsetsRef     = useRef<number[]>([])
@@ -130,7 +133,7 @@ export default function SpanishReader(): ReactElement {
       const data = await res.json() as Article
       setArticle(data)
     } catch {
-      setError('Could not load article')
+      setError(i18n.t('errors.loadFailed'))
     } finally {
       setLoading(false)
     }
@@ -241,6 +244,19 @@ export default function SpanishReader(): ReactElement {
     hoverTimer.current = setTimeout(() => translateWord(clean, x, y), 260)
   }
 
+  // Touch screens have no hover: a tap both speaks the word and shows its translation.
+  function handleWordTap(word: string, e: React.MouseEvent<HTMLSpanElement>) {
+    speakWord(word)
+    if (!isTouch) return
+    const clean = cleanWord(word)
+    if (!clean || clean.length < 2) return
+    if (hoverTimer.current) { clearTimeout(hoverTimer.current); hoverTimer.current = null }
+    if (leaveTimer.current) clearTimeout(leaveTimer.current)
+    const rect = e.currentTarget.getBoundingClientRect()
+    translateWord(clean, rect.left + rect.width / 2, rect.top)
+    leaveTimer.current = setTimeout(() => setTooltip(null), 4000)
+  }
+
   function handleWordLeave() {
     if (hoverTimer.current) { clearTimeout(hoverTimer.current); hoverTimer.current = null }
     leaveTimer.current = setTimeout(() => setTooltip(null), 180)
@@ -268,7 +284,7 @@ export default function SpanishReader(): ReactElement {
       <div className="card-head">
         <span className="card-tag"><BookOpen size={16} /></span>
         <span className="card-title">Spanish Reader</span>
-        <span className="card-subtitle">hover · click to hear</span>
+        <span className={`card-subtitle ${styles.hoverHint}`}>hover · click to hear</span>
         <div className="card-tools">
           {audioState !== 'idle' && (
             <button className="tool" onClick={stopAudio} title="Stop"><Square size={11} /></button>
@@ -328,9 +344,9 @@ export default function SpanishReader(): ReactElement {
                   <span
                     key={i}
                     className={`${styles.word} ${speakingIdx === i ? styles.wordSpeaking : ''}`}
-                    onMouseEnter={e => handleWordEnter(chunk, e)}
-                    onMouseLeave={handleWordLeave}
-                    onClick={() => speakWord(chunk)}
+                    onMouseEnter={isTouch ? undefined : e => handleWordEnter(chunk, e)}
+                    onMouseLeave={isTouch ? undefined : handleWordLeave}
+                    onClick={e => handleWordTap(chunk, e)}
                   >
                     {chunk}
                   </span>

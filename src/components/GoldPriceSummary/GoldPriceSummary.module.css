@@ -24,11 +24,9 @@
   padding: 4px 20px;
   flex: 1 1 100px;
   min-width: 100px;
-  border-left: 1px solid var(--hair);
+  border-inline-start: 1px solid var(--hair);
 }
-.tile:first-child { border-left: none; padding-left: 4px; }
-[dir="rtl"] .tile { border-left: none; border-right: 1px solid var(--hair); }
-[dir="rtl"] .tile:first-child { border-right: none; padding-right: 4px; }
+.tile:first-child { border-inline-start: none; padding-inline-start: 4px; }
 
 .karat {
   font-family: var(--font-mono);
@@ -154,10 +152,9 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
   min-width: 0;
 }
-[dir="rtl"] .calcResult { margin-left: 0; margin-right: auto; }
 
 .calcResultNum {
   font-family: var(--font-display);
@@ -172,9 +169,8 @@
 .calcResultCcy {
   font-size: 15px;
   color: var(--ink-3);
-  margin-right: 2px;
+  margin-inline-end: 2px;
 }
-[dir="rtl"] .calcResultCcy { margin-right: 0; margin-left: 2px; }
 
 .calcHint {
   font-size: 12px;
@@ -188,6 +184,5 @@
   .price { font-size: 17px; }
   .calcRow { gap: 10px; }
   .calcEquals { display: none; }
-  .calcResult { margin-left: 0; width: 100%; }
-  [dir="rtl"] .calcResult { margin-right: 0; }
+  .calcResult { margin-inline-start: 0; width: 100%; }
 }

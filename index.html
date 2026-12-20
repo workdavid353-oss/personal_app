@@ -1,15 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/src/assets/owl.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Personal App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="לוח אישי: משימות, פתקים, מזג אוויר, מניות, חדשות ושערים במקום אחד." />
+    <meta name="theme-color" content="#f9f9f9" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="לוח אישי" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>לוח אישי</title>
+    <script>
+      // Apply the saved language direction and theme before first paint (no flash).
+      // Keep in sync with LangContext and ThemeContext.
+      (function () {
+        try {
+          var root = document.documentElement;
+          var lang = localStorage.getItem('lang') === 'en' ? 'en' : 'he';
+          root.lang = lang;
+          root.dir = lang === 'he' ? 'rtl' : 'ltr';
+          if (lang === 'en') document.title = 'Dashboard';
+
+          var t = localStorage.getItem('theme');
+          var dark = t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          root.setAttribute('data-mode', dark ? 'dark' : 'light');
+          if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#111111');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <noscript>This app needs JavaScript. · כדי להשתמש באתר צריך להפעיל JavaScript.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

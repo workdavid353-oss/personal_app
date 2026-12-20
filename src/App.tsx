@@ -1,8 +1,8 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect, lazy, Suspense } from 'react'
 import type { ReactElement } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ThemeProvider, useTheme } from './context/ThemeContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
 import { LangProvider, useLang } from './context/LangContext'
 import { WidgetSettingsProvider, useWidgetSettings } from './context/WidgetSettingsContext'
@@ -14,45 +14,52 @@ import { Clock } from './components/Clock'
 import Todos from './components/todos/Todos'
 import News from './components/News/News'
 import Weather from './components/Weather/Weather'
-import LoginPage from './pages/LoginPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
 import ProtectedRoute from './components/ProtectedRoute'
-import { Sun, Moon, ChevronDown, Settings } from 'lucide-react'
+import { ChevronDown, Settings, Menu } from 'lucide-react'
+import { useMediaQuery, FINE_POINTER_QUERY } from './lib/useMediaQuery'
 import styles from './App.module.css'
-import Stocks from './components/Stocks/Stocks'
 import NewsDigest from './components/NewsDigest/NewsDigest'
 import BankRates from './components/BankRates/BankRates'
 import WikiWidget from './components/WikiWidget/WikiWidget'
 import SpanishReader from './components/SpanishReader/SpanishReader'
-import GoldItemsPage from './pages/GoldItemsPage'
-import SettingsPage from './pages/SettingsPage'
+import { ThemeMenu } from './components/ThemeMenu'
+import { Toaster, ConfirmHost } from './components/ui/Hosts'
+import { toast } from './components/ui/toast'
+import { WidgetBoundary, PageBoundary, PageSpinner } from './components/ui/ErrorBoundary'
 
-// ─── Toast context / helper ───────────────────────────────────
-interface ToastProps { message: string | null }
-function Toast({ message }: ToastProps) {
-  if (!message) return null
-  return <div className="toast">{message}</div>
-}
+// Loaded on demand: pages most visits never open, and Stocks (pulls in Recharts).
+const LoginPage         = lazy(() => import('./pages/LoginPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const GoldItemsPage     = lazy(() => import('./pages/GoldItemsPage'))
+const SettingsPage      = lazy(() => import('./pages/SettingsPage'))
+const Stocks            = lazy(() => import('./components/Stocks/Stocks'))
 
 // ─── Shared app layout ────────────────────────────────────────
 function AppLayout() {
   const { t } = useTranslation()
   const { lang, toggleLang } = useLang()
-  const { theme, toggle: toggleTheme } = useTheme()
-  const [toast, setToast] = useState<string | null>(null)
+  const { pathname } = useLocation()
+  const [navOpen, setNavOpen] = useState(false)
 
-  function showToast(msg: string) {
-    setToast(msg)
-    setTimeout(() => setToast(null), 2200)
-  }
+  // Close the phone drawer after navigating.
+  useEffect(() => { setNavOpen(false) }, [pathname])
 
   return (
     <div className={styles.canvas}>
-      <div className={styles.layout} data-rtl={lang === 'he'}>
-        <Sidebar onToast={showToast} />
+      <div className={styles.layout}>
+        <Sidebar onToast={msg => toast(msg)} mobileOpen={navOpen} onMobileOpenChange={setNavOpen} />
 
         <main className={styles.main}>
           <header className={styles.topbar}>
+            <button
+              className={`${styles.chip} ${styles.chipIcon} ${styles.menuBtn}`}
+              onClick={() => setNavOpen(true)}
+              aria-label={t('sidebar.expand')}
+              aria-controls="app-sidebar"
+              aria-expanded={navOpen}
+            >
+              <Menu size={16} />
+            </button>
             <Clock />
 
             <nav className={styles.topbarNav}>
@@ -79,13 +86,7 @@ function AppLayout() {
               >
                 {lang === 'he' ? 'EN' : 'HE'}
               </button>
-              <button
-                className={`${styles.chip} ${styles.chipIcon}`}
-                onClick={toggleTheme}
-                title={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-              >
-                {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-              </button>
+              <ThemeMenu buttonClassName={`${styles.chip} ${styles.chipIcon}`} />
               <NavLink
                 to="/settings"
                 className={({ isActive }) => `${styles.chip} ${styles.chipIcon} ${isActive ? styles.chipActive : ''}`}
@@ -97,12 +98,14 @@ function AppLayout() {
           </header>
 
           <div className={styles.body}>
-            <Outlet />
+            <PageBoundary resetKey={pathname}>
+              <Suspense fallback={<PageSpinner />}>
+                <Outlet />
+              </Suspense>
+            </PageBoundary>
           </div>
         </main>
       </div>
-
-      <Toast message={toast} />
     </div>
   )
 }
@@ -122,6 +125,8 @@ const WIDGET_COMPONENTS: Record<WidgetKey, ReactElement> = {
 
 function Dashboard() {
   const { widgets, widgetLayout, updateLayout, widgetCollapsed, toggleCollapse } = useWidgetSettings()
+  // HTML5 drag-and-drop doesn't work with touch, and a draggable card fights page scrolling.
+  const canDrag = useMediaQuery(FINE_POINTER_QUERY)
   const dragSrc = useRef<{ key: WidgetKey; col: ColKey } | null>(null)
   const [dragOverKey, setDragOverKey]   = useState<WidgetKey | null>(null)
   const [draggingKey, setDraggingKey]   = useState<WidgetKey | null>(null)
@@ -175,7 +180,7 @@ function Dashboard() {
                   draggingKey === key ? styles.dragging : '',
                 ].join(' ')}
                 data-widget-collapsed={widgetCollapsed[key] ? 'true' : 'false'}
-                draggable
+                draggable={canDrag}
                 onDragStart={e => {
                   dragSrc.current = { key, col: colKey }
                   setDraggingKey(key)
@@ -192,13 +197,19 @@ function Dashboard() {
                   draggable={false}
                   onClick={e => { e.stopPropagation(); toggleCollapse(key) }}
                   title={widgetCollapsed[key] ? 'Expand' : 'Collapse'}
+                  aria-label={widgetCollapsed[key] ? 'Expand' : 'Collapse'}
+                  aria-expanded={!widgetCollapsed[key]}
                 >
                   <ChevronDown
                     size={11}
                     className={widgetCollapsed[key] ? styles.chevronCollapsed : ''}
                   />
                 </button>
-                {WIDGET_COMPONENTS[key]}
+                <WidgetBoundary>
+                  <Suspense fallback={<div className="card" style={{ minHeight: 120 }} aria-busy="true" />}>
+                    {WIDGET_COMPONENTS[key]}
+                  </Suspense>
+                </WidgetBoundary>
               </div>
             ))}
           {isDragging && (
@@ -225,6 +236,10 @@ export default function App() {
           <LangProvider>
             <MasterPasswordProvider>
               <WidgetSettingsProvider>
+                <Toaster />
+                <ConfirmHost />
+                <PageBoundary>
+                <Suspense fallback={<PageSpinner />}>
                 <Routes>
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -241,6 +256,8 @@ export default function App() {
                   </Route>
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
+                </Suspense>
+                </PageBoundary>
               </WidgetSettingsProvider>
             </MasterPasswordProvider>
           </LangProvider>

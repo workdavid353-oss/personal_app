@@ -10,10 +10,6 @@
   background: var(--bg);
 }
 
-@media (max-width: 860px) {
-  .page { grid-template-columns: 1fr; }
-  .side { display: none; }
-}
 
 .page::before {
   content: '';
@@ -40,8 +36,7 @@
 .topbar {
   position: absolute;
   top: 20px;
-  left: 24px;
-  right: 24px;
+  inset-inline: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -367,3 +362,10 @@
   transition: color 0.15s;
 }
 .backLink:hover { color: var(--tangerine); }
+
+/* Phones/tablets: form only (must come after the base .side rules to win). */
+@media (max-width: 860px) {
+  .page { grid-template-columns: 1fr; }
+  .page::before { display: none; }
+  .side { display: none; }
+}

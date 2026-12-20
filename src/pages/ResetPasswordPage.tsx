@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useLang } from '../context/LangContext'
 import styles from './ResetPasswordPage.module.css'
+import { friendlyError } from '../lib/errors'
 
 export default function ResetPasswordPage() {
   const { t } = useTranslation()
@@ -28,7 +29,7 @@ export default function ResetPasswordPage() {
     setLoading(true)
     const { error } = await supabase.auth.updateUser({ password })
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(friendlyError(error))
     else setDone(true)
   }
 

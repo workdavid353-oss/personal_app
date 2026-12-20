@@ -128,19 +128,19 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 12px 10px 44px;
+  padding-block: 14px 10px;
+  padding-inline: 44px 12px;
   background: var(--surface-2);
   border-radius: 14px;
   position: relative;
   cursor: pointer;
   transition: background 0.12s;
 }
-[dir="rtl"] .row { padding: 14px 44px 10px 12px; }
 .rowSelected { background: var(--accent-soft); }
 
 .flag {
   position: absolute;
-  left: 14px;
+  inset-inline-start: 14px;
   top: 14px;
   width: 28px;
   height: 28px;
@@ -153,7 +153,6 @@
   font-size: 15px;
   color: var(--ink);
 }
-[dir="rtl"] .flag { left: auto; right: 14px; }
 
 .code { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
 .name { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
