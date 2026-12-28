@@ -137,3 +137,8 @@
   .btnPrimary, .btnSecondary, .btnDanger { height: 40px; flex: 1; }
 }
 @keyframes uiSheetUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+
+/* Phones: keep toasts above the bottom widget bar. */
+@media (max-width: 768px) {
+  .toastStack { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}

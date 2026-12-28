@@ -22,6 +22,7 @@ import NewsDigest from './components/NewsDigest/NewsDigest'
 import BankRates from './components/BankRates/BankRates'
 import WikiWidget from './components/WikiWidget/WikiWidget'
 import SpanishReader from './components/SpanishReader/SpanishReader'
+import { WidgetTabs } from './components/WidgetTabs'
 import { ThemeMenu } from './components/ThemeMenu'
 import { Toaster, ConfirmHost } from './components/ui/Hosts'
 import { toast } from './components/ui/toast'
@@ -127,6 +128,7 @@ function Dashboard() {
   const { widgets, widgetLayout, updateLayout, widgetCollapsed, toggleCollapse } = useWidgetSettings()
   // HTML5 drag-and-drop doesn't work with touch, and a draggable card fights page scrolling.
   const canDrag = useMediaQuery(FINE_POINTER_QUERY)
+  const pagerRef = useRef<HTMLDivElement>(null)
   const dragSrc = useRef<{ key: WidgetKey; col: ColKey } | null>(null)
   const [dragOverKey, setDragOverKey]   = useState<WidgetKey | null>(null)
   const [draggingKey, setDraggingKey]   = useState<WidgetKey | null>(null)
@@ -160,8 +162,12 @@ function Dashboard() {
     setDragOverCol(null)
   }
 
+  const visibleKeys = [...widgetLayout.col1, ...widgetLayout.col2, ...widgetLayout.col3].filter(key => widgets[key])
+
+  // Phones: CSS turns the grid into a sideways pager (one widget per screen) and shows WidgetTabs.
   return (
-    <div className={styles.grid}>
+    <div className={styles.dash}>
+    <div className={styles.grid} ref={pagerRef}>
       {(['col1', 'col2', 'col3'] as ColKey[]).map(colKey => (
         <div
           key={colKey}
@@ -179,6 +185,7 @@ function Dashboard() {
                   dragOverKey === key ? styles.dragOver : '',
                   draggingKey === key ? styles.dragging : '',
                 ].join(' ')}
+                data-widget={key}
                 data-widget-collapsed={widgetCollapsed[key] ? 'true' : 'false'}
                 draggable={canDrag}
                 onDragStart={e => {
@@ -223,6 +230,8 @@ function Dashboard() {
           )}
         </div>
       ))}
+    </div>
+    {visibleKeys.length > 0 && <WidgetTabs keys={visibleKeys} pagerRef={pagerRef} />}
     </div>
   )
 }

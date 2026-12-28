@@ -107,3 +107,22 @@
 
 /* hide old */
 .container, .header, .title { all: unset; display: contents; }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .channelBtn { min-height: 34px; padding: 4px 12px; flex-shrink: 0; }
+  .expandBtn, .link { min-height: 32px; display: inline-flex; align-items: center; }
+}
+
+/* ─── Phones: channels scroll sideways on one line ─── */
+@media (max-width: 768px) {
+  .channelFilter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .channelFilter::-webkit-scrollbar { display: none; }
+  .text { font-size: 14px; }
+}
+
+/* Phones: the widget's own screen scrolls, not a box inside it */
+@media (max-width: 768px) {
+  .list { max-height: none; overflow: visible; }
+  .channelFilter { overscroll-behavior-x: contain; }
+}

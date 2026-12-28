@@ -94,3 +94,14 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .langBtn { font-size: 12px; }
+  .readMore { min-height: 32px; font-size: 12px; }
+}
+
+@media (max-width: 768px) {
+  .body { padding: 4px 0 0; }
+  .extract { font-size: 14px; }
+}

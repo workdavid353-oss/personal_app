@@ -425,3 +425,8 @@
   color: var(--ink-4);
   text-align: center;
 }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .hamburger, .editToggle { width: 36px; height: 36px; justify-content: center; }
+}

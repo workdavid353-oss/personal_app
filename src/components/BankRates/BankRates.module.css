@@ -195,3 +195,9 @@
 
 /* hide old header/title selectors */
 .header, .headerLeft, .title, .lastRefreshed { display: none; }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .refreshBtn { width: 34px; height: 34px; }
+  .swapBtn { width: 36px; height: 36px; }
+}

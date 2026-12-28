@@ -1,0 +1,31 @@
+.tabs { display: none; }
+
+@media (max-width: 768px) {
+  .tabs {
+    display: flex;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--hair);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-4);
+  }
+  .tab[aria-current] { color: var(--ink); }
+  .tab[aria-current]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--ink);
+  }
+}

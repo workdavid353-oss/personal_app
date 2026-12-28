@@ -192,3 +192,11 @@
 .tooltipLow   { color: var(--coral); }
 
 .empty { font-size: 12.5px; color: var(--ink-4); text-align: center; padding: 12px 0; }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .rangeBtn { min-height: 34px; }
+  .refreshAll, .iconBtn { width: 34px; height: 34px; }
+  .addBtn { width: 40px; height: 40px; flex-shrink: 0; }
+  .addInput { min-width: 0; }
+}

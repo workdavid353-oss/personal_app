@@ -141,3 +141,12 @@ button.row:hover { background: var(--surface-2); }
   transition: opacity 0.15s;
 }
 .saveBtn:hover { opacity: 0.88; }
+
+/* Phones: edge to edge */
+@media (max-width: 768px) {
+  .page { padding: 16px 0 env(safe-area-inset-bottom); }
+  .pageTitle { padding-inline: 12px; margin-bottom: 16px; }
+  .sectionLabel { padding-inline: 12px; }
+  .group { border-inline: none; border-radius: 0; box-shadow: none; }
+  .row, .rowStacked { padding-inline: 12px; }
+}

@@ -59,3 +59,17 @@
 
 /* hide old */
 .container, .header, .title, .list { all: unset; display: contents; }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .refreshBtn { width: 34px; height: 34px; }
+  .digestLink { min-height: 32px; margin-top: 0; }
+}
+
+@media (max-width: 768px) {
+  .digestSummary { font-size: 14px; }
+}
+
+@media (max-width: 768px) {
+  .digestList { max-height: none; overflow: visible; }
+}

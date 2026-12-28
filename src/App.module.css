@@ -228,3 +228,63 @@
   .draggable :global(.card-head) { padding-inline-end: 28px; }
   .draggable { cursor: auto; }
 }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .chip { height: 40px; }
+  .chipIcon { width: 40px; }
+  .navBtn { height: 38px; }
+  .collapseBtn { width: 34px; height: 34px; top: 16px; }
+}
+
+/* ─── Phones: swipe sideways between widgets, one per screen, edge to edge ─── */
+.dash { display: contents; }
+
+@media (max-width: 768px) {
+  .body { padding: 0; min-height: 0; }
+
+  .dash { display: flex; flex-direction: column; height: 100%; }
+  .grid {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .grid::-webkit-scrollbar { display: none; }
+  .col { display: contents; }
+
+  .draggable {
+    flex: 0 0 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;   /* only a widget longer than the screen scrolls, inside itself */
+    overscroll-behavior-y: contain;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    background: var(--surface);
+  }
+  .draggable :global(.card) {
+    min-height: 100%;
+    padding: 0 12px 14px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .draggable :global(.card-head) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-bottom: 0;
+    padding-block: 8px;
+    padding-inline-end: 0;
+    background: var(--surface);
+  }
+  .collapseBtn { display: none; }
+}

@@ -294,3 +294,25 @@
 /* ─── Spin ─── */
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .categoryChips { gap: 6px; }
+  .categoryChip { min-height: 34px; padding: 4px 12px; }
+  .categoryManageBtn { width: 34px; height: 34px; }
+  .iconBtn { width: 34px; height: 34px; }
+  .colorDot { width: 16px; height: 16px; margin-inline: 4px; }
+  .colorDot { position: relative; }
+  .colorDot::after { content: ''; position: absolute; inset: -10px; }
+  .colorOption { width: 28px; height: 28px; }
+  .categoryRowSwatches { width: 160px; }
+  .categoryRowDelete, .categoryAddBtn { width: 34px; height: 34px; }
+  .modalCancelBtn, .modalSaveBtn { min-height: 40px; }
+}
+
+/* ─── Phones: long links wrap inside the note ─── */
+@media (max-width: 768px) {
+  .notePreview { font-size: 13px; overflow-wrap: anywhere; }
+  .noteTitle { font-size: 13px; }
+  .categoryManager { width: min(280px, 100%); }
+}

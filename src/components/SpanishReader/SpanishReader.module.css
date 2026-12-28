@@ -174,3 +174,14 @@
 @media (hover: none) {
   .hoverHint { display: none; }
 }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .diffBtn { height: 36px; font-size: 12px; }
+  .diffBadge { font-size: 12px; }
+}
+
+@media (max-width: 768px) {
+  .difficultyRow { padding: 0; }
+  .body { padding: 10px 0 0; }
+}

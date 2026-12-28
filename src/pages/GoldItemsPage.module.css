@@ -218,3 +218,19 @@
   .refreshedAt { display: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 }
+
+/* ─── Touch: finger-sized targets ─── */
+@media (pointer: coarse) {
+  .sortChip { min-height: 36px; }
+  .link { min-height: 32px; }
+}
+
+@media (max-width: 768px) {
+  .itemFoot { flex-wrap: wrap; gap: 2px 8px; }
+}
+
+/* Phones: edge to edge */
+@media (max-width: 768px) {
+  .content { gap: 8px; padding-bottom: env(safe-area-inset-bottom); }
+  .content > :global(.card) { padding-inline: 12px; border-inline: none; border-radius: 0; box-shadow: none; }
+}

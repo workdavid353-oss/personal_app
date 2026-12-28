@@ -189,8 +189,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { -webkit-tap-highlight-color: transparent; }
 
 /* ─── Widget collapse ─── */
-[data-widget-collapsed="true"] .card > *:not(.card-head) { display: none; }
-[data-widget-collapsed="true"] .card-head { margin-bottom: 0; }
+/* Not on phones: there each widget has its own screen, so collapsing doesn't apply. */
+@media (min-width: 769px) {
+  [data-widget-collapsed="true"] .card > *:not(.card-head) { display: none; }
+  [data-widget-collapsed="true"] .card-head { margin-bottom: 0; }
+}
 
 /* ─── Scrollbar ─── */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
