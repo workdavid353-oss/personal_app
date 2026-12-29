@@ -13,6 +13,7 @@ interface DigestItem {
   summary: string
   sources: string
   msg_count: number
+  image_url: string | null
   created_at: string
 }
 
@@ -86,6 +87,10 @@ export default function NewsDigest() {
           return (
             <div key={item.id} className={styles.digestItem}>
               <div className={styles.digestBody}>
+                {item.image_url && (
+                  <img src={item.image_url} alt="" className={styles.digestImage} loading="lazy"
+                    onError={e => { e.currentTarget.style.display = 'none' }} />
+                )}
                 <div className={styles.digestHeadline}>{item.title}</div>
                 <div className={styles.digestSummary}>{item.summary}</div>
                 <div className={styles.digestMeta}>

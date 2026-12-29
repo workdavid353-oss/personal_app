@@ -122,7 +122,8 @@ export default function News() {
           return (
             <article key={item.id} className={styles.item}>
               {item.image_url && (
-                <img src={item.image_url} alt="" className={styles.image} loading="lazy" />
+                <img src={item.image_url} alt="" className={styles.image} loading="lazy"
+                  onError={e => { e.currentTarget.style.display = 'none' }} />
               )}
 
               <div className={styles.body}>

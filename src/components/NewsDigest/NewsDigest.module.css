@@ -10,7 +10,16 @@
 }
 .digestItem:last-child { border-bottom: none; padding-bottom: 0; }
 
-.digestBody { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.digestBody { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.digestImage {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 4px;
+  background: var(--surface-2);
+}
 .digestHeadline { font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--ink); }
 .digestSummary { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
 .digestMeta { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
