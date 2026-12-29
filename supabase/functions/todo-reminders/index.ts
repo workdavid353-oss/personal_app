@@ -1,8 +1,10 @@
-// Sends task reminders and morning summaries as Web Push notifications.
+// Sends task reminders, morning summaries and weather notifications as Web Push notifications.
 // Called every 5 minutes by pg_cron (x-cron-secret header), or by a signed-in user for a test message.
 // Checks its callers itself, so deploy it with verify_jwt = false.
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
+import { fetchForecast, morningMessage, rainMessage } from './weather.ts'
+import type { Forecast } from './weather.ts'
 
 const SITE = 'https://personal-app.workdavid353.workers.dev'
 const cors = {
@@ -84,6 +86,31 @@ async function sendDue() {
   return { due: results.length, sent: results.filter(Boolean).length }
 }
 
+async function sendWeather() {
+  const { data, error } = await db.rpc('claim_weather_pushes')
+  if (error) throw error
+  const forecasts = new Map<string, Promise<Forecast>>()   // one request per place
+  const results = await Promise.all((data ?? []).map(async (r: Sub & { id: number; place: string | null; lat: number; lon: number; morning: boolean }) => {
+    try {
+      const key = `${r.lat},${r.lon}`
+      if (!forecasts.has(key)) forecasts.set(key, fetchForecast(r.lat, r.lon))
+      const forecast = await forecasts.get(key)!
+      const he = r.lang !== 'en'
+      const morning = r.morning ? morningMessage(forecast, r.place, he) : null
+      const message = morning ?? rainMessage(forecast, r.place, he)
+      if (!message) return false
+      const ok = await send(r, { title: message.title, body: message.body, tag: message.tag })
+      // Told about the rain: no second alert for it in the next hours.
+      if (ok && (!morning || morning.rain)) await db.from('push_subscriptions').update({ last_rain_alert_at: new Date().toISOString() }).eq('id', r.id)
+      return ok
+    } catch (e) {
+      console.error('weather error', e instanceof Error ? e.message : e)
+      return false
+    }
+  }))
+  return { checked: results.length, sent: results.filter(Boolean).length }
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   if (req.method !== 'POST') return reply({ error: 'method' }, 405)
@@ -91,7 +118,11 @@ Deno.serve(async req => {
     const secret = req.headers.get('x-cron-secret')
     if (secret) {
       const config = await loadConfig()
-      return secret === config.cron_secret ? reply(await sendDue()) : reply({ error: 'unauthorized' }, 401)
+      if (secret !== config.cron_secret) return reply({ error: 'unauthorized' }, 401)
+      const tasks = await sendDue()
+      // A weather problem must never stop the task reminders.
+      const weather = await sendWeather().catch(e => { console.error('weather failed', e); return null })
+      return reply({ ...tasks, weather })
     }
 
     // Test message, only to the caller's own device.
