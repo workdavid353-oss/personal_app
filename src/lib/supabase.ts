@@ -24,6 +24,21 @@ export interface table_links {
   link_name: string
 }
 
+export interface Subtask {
+  id: string
+  title: string
+  done: boolean
+}
+
+export interface TodoList {
+  id: number
+  created_at: string
+  user_id: string
+  name: string
+  color: string
+  sort_order: number
+}
+
 export interface Todo {
   id: number
   created_at: string
@@ -33,6 +48,9 @@ export interface Todo {
   completed: boolean
   priority: 'high' | 'medium' | 'low'
   due_date: string | null   // 'YYYY-MM-DD'
+  due_time: string | null   // 'HH:MM[:SS]', when to send a reminder
+  list_id: number | null
+  subtasks: Subtask[]
   tags: string[] | null
   sort_order: number
   user_id: number | null

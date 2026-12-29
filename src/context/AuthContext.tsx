@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { disablePush } from '../lib/push'
 
 interface AuthContextType {
   session: Session | null
@@ -37,6 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signOut = async () => {
+    // The next person on this device must not get this account's reminders. Never block signing out.
+    await disablePush().catch(() => {})
     await supabase.auth.signOut()
   }
 

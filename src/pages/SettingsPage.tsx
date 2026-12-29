@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useLang } from '../context/LangContext'
 import { useWidgetSettings } from '../context/WidgetSettingsContext'
 import type { WidgetKey } from '../context/WidgetSettingsContext'
+import { ReminderSettings } from '../components/ReminderSettings'
 import styles from './SettingsPage.module.css'
 
 const WIDGET_META: Record<WidgetKey, { icon: LucideIcon; accentSoft: string }> = {
@@ -98,6 +99,8 @@ export default function SettingsPage() {
           })}
         </div>
       </div>
+
+      <ReminderSettings />
 
       {/* Weather */}
       <div className={styles.section}>

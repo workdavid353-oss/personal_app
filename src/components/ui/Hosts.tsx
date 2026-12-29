@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from './Modal'
-import { subscribeToasts } from './toast'
+import { dismissToast, subscribeToasts } from './toast'
 import type { ToastItem } from './toast'
 import { subscribeConfirm } from './confirm'
 import type { ConfirmOptions } from './confirm'
@@ -15,7 +15,12 @@ export function Toaster() {
   return (
     <div className={styles.toastStack} role="status" aria-live="polite">
       {items.map(i => (
-        <div key={i.id} className={`toast ${i.kind === 'error' ? styles.toastError : ''}`}>{i.message}</div>
+        <div key={i.id} className={`toast ${i.kind === 'error' ? styles.toastError : ''}`}>
+          <span className={styles.toastText}>{i.message}</span>
+          {i.action && (
+            <button type="button" className={styles.toastAction} onClick={() => { dismissToast(i.id); i.action!.onClick() }}>{i.action.label}</button>
+          )}
+        </div>
       ))}
     </div>
   )

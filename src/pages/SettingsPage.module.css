@@ -150,3 +150,6 @@ button.row:hover { background: var(--surface-2); }
   .group { border-inline: none; border-radius: 0; box-shadow: none; }
   .row, .rowStacked { padding-inline: 12px; }
 }
+
+.timeInput { flex: 0 0 auto; width: 110px; }
+.switch:disabled, .saveBtn:disabled { opacity: 0.5; cursor: default; }

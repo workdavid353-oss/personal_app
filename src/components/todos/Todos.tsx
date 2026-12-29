@@ -1,599 +1,168 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckSquare, Plus, Filter, Repeat } from 'lucide-react'
-import { supabase } from '../../lib/supabase'
+import { CheckSquare, Plus, Filter, Pencil, Search } from 'lucide-react'
 import type { Todo } from '../../lib/supabase'
-import { useAuth } from '../../context/AuthContext'
-import DatePicker from './DatePicker'
-import { getNextOccurrence, needsRollover, WEEKDAY_KEYS } from './recurrence'
-import { Modal } from '../ui/Modal'
 import { EmptyState } from '../ui/EmptyState'
-import { confirmDialog } from '../ui/confirm'
-import { toastError } from '../ui/toast'
-import { friendlyError } from '../../lib/errors'
+import { byDue, byPriority, dayStr, dueGroup, DUE_GROUPS } from './dates'
+import type { DueGroup } from './dates'
+import { useTodos } from './useTodos'
+import { useTodoLists, listColor } from './useTodoLists'
+import { TodoItem } from './TodoItem'
+import { TodoForm } from './TodoForm'
+import { ListModal } from './ListModal'
 import styles from './Todos.module.css'
 
-// ─── helpers ────────────────────────────────────────────────
-const PRIORITY_ORDER: Record<Todo['priority'], number> = {
-  high: 0,
-  medium: 1,
-  low: 2,
+type SortBy = 'due' | 'priority' | 'order'
+type Status = 'active' | 'completed' | 'all'
+const PRIORITIES: Todo['priority'][] = ['high', 'medium', 'low']
+const SORT_KEY = 'todos-sort'
+
+function savedSort(): SortBy {
+  const s = localStorage.getItem(SORT_KEY)
+  return s === 'priority' || s === 'order' ? s : 'due'
 }
 
-function formatDate(dateStr: string | null, locale: string): string {
-  if (!dateStr) return ''
-  const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+function move(ids: number[], from: number, to: number) {
+  const next = [...ids]
+  next.splice(to, 0, ...next.splice(from, 1))
+  return next
 }
 
-function isOverdue(dateStr: string | null): boolean {
-  if (!dateStr) return false
-  return new Date(dateStr) < new Date(new Date().toDateString())
-}
-
-// ─── AddTodoForm ─────────────────────────────────────────────
-interface AddTodoFormProps {
-  onAdd: (todo: Omit<Todo, 'id' | 'created_at' | 'updated_at' | 'completed' | 'sort_order' | 'user_id'>) => Promise<void>
-  existingTags: string[]
-  onClose: () => void
-}
-
-function AddTodoForm({ onAdd, existingTags, onClose }: AddTodoFormProps) {
-  const { t } = useTranslation()
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [priority, setPriority] = useState<Todo['priority']>('medium')
-  const [dueDate, setDueDate] = useState('')
-  const [tagInput, setTagInput] = useState('')
-  const [tags, setTags] = useState<string[]>([])
-  const [recurrenceType, setRecurrenceType] = useState<Todo['recurrence_type']>('none')
-  const [recurrenceWeekdays, setRecurrenceWeekdays] = useState<number[]>([])
-  const [loading, setLoading] = useState(false)
-  const titleRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => { titleRef.current?.focus() }, [])
-
-  function addTag(value: string) {
-    const tag = value.trim().toLowerCase()
-    if (tag && !tags.includes(tag)) setTags(prev => [...prev, tag])
-    setTagInput('')
-  }
-
-  function toggleWeekday(day: number) {
-    setRecurrenceWeekdays(prev => prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort())
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!title.trim()) return
-    setLoading(true)
-    await onAdd({
-      title: title.trim(),
-      content: content.trim() || null,
-      priority,
-      due_date: dueDate || (recurrenceType !== 'none' ? new Date().toISOString().slice(0, 10) : null),
-      tags: tags.length ? tags : null,
-      recurrence_type: recurrenceType,
-      recurrence_weekdays: recurrenceType === 'weekly' && recurrenceWeekdays.length ? recurrenceWeekdays : null,
-    })
-    setLoading(false)
-  }
-
-  return (
-    <Modal title={t('todos.newTask')} onClose={onClose} onSubmit={handleSubmit}>
-
-        <div className={styles.modalBody}>
-          <input
-            ref={titleRef}
-            className={styles.input}
-            placeholder={t('todos.titlePlaceholder')}
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            required
-          />
-
-          <textarea
-            className={styles.textarea}
-            placeholder={t('todos.contentPlaceholder')}
-            value={content}
-            onChange={e => setContent(e.target.value)}
-            rows={4}
-          />
-
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label className={styles.label}>{t('todos.priority')}</label>
-              <div className={styles.priorityBtns}>
-                {(['high', 'medium', 'low'] as Todo['priority'][]).map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`${styles.priorityBtn} ${styles[p]} ${priority === p ? styles.active : ''}`}
-                    onClick={() => setPriority(p)}
-                  >
-                    {t('todos.' + p)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className={styles.formGroup}>
-              <label className={styles.label}>{t('todos.dueDate')}</label>
-              <DatePicker value={dueDate} onChange={setDueDate} />
-            </div>
-          </div>
-
-          <div className={styles.formGroup}>
-            <label className={styles.label}>{t('todos.repeat')}</label>
-            <select
-              className={styles.sortSelect}
-              style={{ marginInlineStart: 0, width: 'fit-content' }}
-              value={recurrenceType}
-              onChange={e => setRecurrenceType(e.target.value as Todo['recurrence_type'])}
-            >
-              <option value="none">{t('todos.repeatNone')}</option>
-              <option value="daily">{t('todos.repeatDaily')}</option>
-              <option value="weekly">{t('todos.repeatWeekly')}</option>
-              <option value="monthly">{t('todos.repeatMonthly')}</option>
-              <option value="yearly">{t('todos.repeatYearly')}</option>
-            </select>
-            {recurrenceType === 'weekly' && (
-              <div className={styles.priorityBtns}>
-                {WEEKDAY_KEYS.map((key, i) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`${styles.priorityBtn} ${recurrenceWeekdays.includes(i) ? styles.active : ''}`}
-                    onClick={() => toggleWeekday(i)}
-                  >
-                    {t('todos.weekday.' + key)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className={styles.formGroup}>
-            <label className={styles.label}>{t('todos.tags')}</label>
-            <div className={styles.tagInputRow}>
-              <input
-                className={styles.input}
-                placeholder={t('todos.tagPlaceholder')}
-                value={tagInput}
-                onChange={e => setTagInput(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') { e.preventDefault(); addTag(tagInput) }
-                }}
-                list="existing-tags"
-              />
-              <datalist id="existing-tags">
-                {existingTags.map(t => <option key={t} value={t} />)}
-              </datalist>
-              <button type="button" className={styles.addTagBtn} onClick={() => addTag(tagInput)}>+</button>
-            </div>
-            {tags.length > 0 && (
-              <div className={styles.tagsList}>
-                {tags.map(t => (
-                  <span key={t} className={styles.tag}>
-                    {t}
-                    <button type="button" onClick={() => setTags(prev => prev.filter(x => x !== t))}>×</button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.modalActions} style={{ justifyContent: 'flex-end' }}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className={styles.submitBtn} disabled={loading || !title.trim()}>
-            {loading ? '...' : t('todos.addTask')}
-          </button>
-        </div>
-    </Modal>
-  )
-}
-
-// ─── EditTodoModal ─────────────────────────────────────────────
-interface EditTodoModalProps {
-  todo: Todo
-  existingTags: string[]
-  onSave: (id: number, changes: Partial<Todo>) => void
-  onDelete: (todo: Todo) => Promise<boolean>
-  onClose: () => void
-}
-
-function EditTodoModal({ todo, existingTags, onSave, onDelete, onClose }: EditTodoModalProps) {
-  const { t } = useTranslation()
-  const [title, setTitle] = useState(todo.title)
-  const [content, setContent] = useState(todo.content ?? '')
-  const [priority, setPriority] = useState<Todo['priority']>(todo.priority)
-  const [dueDate, setDueDate] = useState(todo.due_date ?? '')
-  const [tagInput, setTagInput] = useState('')
-  const [tags, setTags] = useState<string[]>(todo.tags ?? [])
-  const [recurrenceType, setRecurrenceType] = useState<Todo['recurrence_type']>(todo.recurrence_type)
-  const [recurrenceWeekdays, setRecurrenceWeekdays] = useState<number[]>(todo.recurrence_weekdays ?? [])
-  const titleRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => { titleRef.current?.focus() }, [])
-
-  function addTag(value: string) {
-    const tag = value.trim().toLowerCase()
-    if (tag && !tags.includes(tag)) setTags(prev => [...prev, tag])
-    setTagInput('')
-  }
-
-  function toggleWeekday(day: number) {
-    setRecurrenceWeekdays(prev => prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort())
-  }
-
-  function handleSave() {
-    if (!title.trim()) return
-    onSave(todo.id, {
-      title: title.trim(),
-      content: content.trim() || null,
-      priority,
-      due_date: dueDate || (recurrenceType !== 'none' ? new Date().toISOString().slice(0, 10) : null),
-      tags: tags.length ? tags : null,
-      recurrence_type: recurrenceType,
-      recurrence_weekdays: recurrenceType === 'weekly' && recurrenceWeekdays.length ? recurrenceWeekdays : null,
-    })
-    onClose()
-  }
-
-  return (
-    <Modal title={t('todos.editTask')} onClose={onClose}>
-
-        <div className={styles.modalBody}>
-          <input
-            ref={titleRef}
-            className={styles.input}
-            placeholder={t('todos.titlePlaceholder')}
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-          />
-
-          <textarea
-            className={styles.textarea}
-            placeholder={t('todos.contentPlaceholder')}
-            value={content}
-            onChange={e => setContent(e.target.value)}
-            rows={4}
-          />
-
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label className={styles.label}>{t('todos.priority')}</label>
-              <div className={styles.priorityBtns}>
-                {(['high', 'medium', 'low'] as Todo['priority'][]).map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`${styles.priorityBtn} ${styles[p]} ${priority === p ? styles.active : ''}`}
-                    onClick={() => setPriority(p)}
-                  >
-                    {t('todos.' + p)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className={styles.formGroup}>
-              <label className={styles.label}>{t('todos.dueDate')}</label>
-              <DatePicker value={dueDate} onChange={setDueDate} />
-            </div>
-          </div>
-
-          <div className={styles.formGroup}>
-            <label className={styles.label}>{t('todos.repeat')}</label>
-            <select
-              className={styles.sortSelect}
-              style={{ marginInlineStart: 0, width: 'fit-content' }}
-              value={recurrenceType}
-              onChange={e => setRecurrenceType(e.target.value as Todo['recurrence_type'])}
-            >
-              <option value="none">{t('todos.repeatNone')}</option>
-              <option value="daily">{t('todos.repeatDaily')}</option>
-              <option value="weekly">{t('todos.repeatWeekly')}</option>
-              <option value="monthly">{t('todos.repeatMonthly')}</option>
-              <option value="yearly">{t('todos.repeatYearly')}</option>
-            </select>
-            {recurrenceType === 'weekly' && (
-              <div className={styles.priorityBtns}>
-                {WEEKDAY_KEYS.map((key, i) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`${styles.priorityBtn} ${recurrenceWeekdays.includes(i) ? styles.active : ''}`}
-                    onClick={() => toggleWeekday(i)}
-                  >
-                    {t('todos.weekday.' + key)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className={styles.formGroup}>
-            <label className={styles.label}>{t('todos.tags')}</label>
-            <div className={styles.tagInputRow}>
-              <input
-                className={styles.input}
-                placeholder={t('todos.tagPlaceholder')}
-                value={tagInput}
-                onChange={e => setTagInput(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') { e.preventDefault(); addTag(tagInput) }
-                }}
-                list="edit-existing-tags"
-              />
-              <datalist id="edit-existing-tags">
-                {existingTags.map(tg => <option key={tg} value={tg} />)}
-              </datalist>
-              <button type="button" className={styles.addTagBtn} onClick={() => addTag(tagInput)}>+</button>
-            </div>
-            {tags.length > 0 && (
-              <div className={styles.tagsList}>
-                {tags.map(tg => (
-                  <span key={tg} className={styles.tag}>
-                    {tg}
-                    <button type="button" onClick={() => setTags(prev => prev.filter(x => x !== tg))}>×</button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.modalActions}>
-          <button type="button" className={styles.dangerBtn} onClick={async () => { if (await onDelete(todo)) onClose() }}>
-            {t('todos.deleteTask')}
-          </button>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className={styles.cancelBtn} onClick={onClose}>{t('common.cancel')}</button>
-            <button type="button" className={styles.submitBtn} onClick={handleSave} disabled={!title.trim()}>
-              {t('common.save')}
-            </button>
-          </div>
-        </div>
-    </Modal>
-  )
-}
-
-// ─── TodoItem ─────────────────────────────────────────────────
-interface TodoItemProps {
-  todo: Todo
-  onToggle: (id: number, completed: boolean) => void
-  onDelete: (todo: Todo) => Promise<boolean>
-  onOpen: (todo: Todo) => void
-  dragHandleProps: {
-    draggable: boolean
-    onDragStart: (e: React.DragEvent) => void
-    onDragOver: (e: React.DragEvent) => void
-    onDrop: (e: React.DragEvent) => void
-    onDragEnd: () => void
-  }
-  isDragOver: boolean
-  locale: string
-}
-
-function TodoItem({ todo, onToggle, onDelete, onOpen, dragHandleProps, isDragOver, locale }: TodoItemProps) {
-  const { t } = useTranslation()
-  const overdue = isOverdue(todo.due_date) && !todo.completed
-
-  return (
-    <div
-      className={`${styles.item} ${isDragOver ? styles.dragOver : ''}`}
-      data-done={todo.completed}
-      {...dragHandleProps}
-    >
-      <div className={styles.itemMain}>
-        <div className={styles.dragHandle} title={t('todos.dragSort')}>⠿</div>
-
-        <button
-          className={styles.checkbox}
-          onClick={() => onToggle(todo.id, todo.completed)}
-          aria-label={t('todos.markComplete')}
-        >
-          {todo.completed && '✓'}
-        </button>
-
-        <div className={styles.itemContent} onClick={() => onOpen(todo)} title={t('todos.editTask')}>
-          <span className={styles.itemTitle}>{todo.title}</span>
-
-          <div className={styles.itemMeta}>
-            <span className={`${styles.priorityDot} ${styles[todo.priority]}`} title={t('todos.priority') + ' ' + t('todos.' + todo.priority)} />
-            {todo.due_date && (
-              <span className={`${styles.dueDate} ${overdue ? styles.overdue : ''}`}>
-                {overdue ? '⚠ ' : '📅 '}{formatDate(todo.due_date, locale)}
-              </span>
-            )}
-            {todo.recurrence_type !== 'none' && (
-              <span className={styles.dueDate} title={t('todos.repeat' + todo.recurrence_type[0].toUpperCase() + todo.recurrence_type.slice(1))}>
-                <Repeat size={10} style={{ verticalAlign: '-1px' }} />
-              </span>
-            )}
-            {todo.tags?.map(t => (
-              <span key={t} className={styles.tagSmall}>{t}</span>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.itemActions}>
-          <button className={styles.deleteBtn} onClick={() => onDelete(todo)} title={t('todos.deleteTask')} aria-label={t('todos.deleteTask')}>✕</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Main Todos Component ─────────────────────────────────────
 export default function Todos() {
-  const { t, i18n } = useTranslation()
-  const { user } = useAuth()
-  const [todos, setTodos] = useState<Todo[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [showForm, setShowForm] = useState(false)
+  const { t } = useTranslation()
+  const { todos, loading, error, fetchTodos, add, update, toggle, remove, reorder, forgetList } = useTodos()
+  const { lists, createList, updateList, deleteList } = useTodoLists()
+
+  const [form, setForm] = useState<Todo | 'new' | null>(null)
+  const [listModal, setListModal] = useState<'new' | 'edit' | null>(null)
+
+  const [status, setStatus] = useState<Status>('active')
+  const [sortBy, setSortBy] = useState<SortBy>(savedSort)
+  const [listId, setListId] = useState<number | null>(null)
+  const [showFilters, setShowFilters] = useState(false)
+  const [query, setQuery] = useState('')
+  const [priority, setPriority] = useState<Todo['priority'] | null>(null)
+  const [due, setDue] = useState<DueGroup | null>(null)
+  const [tag, setTag] = useState<string | null>(null)
+
+  // Quick add
   const [draft, setDraft] = useState('')
-  const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('active')
-  const [filterTag, setFilterTag] = useState<string | null>(null)
-  const [sortBy, setSortBy] = useState<'order' | 'priority' | 'due'>('order')
-  const dragId = useRef<number | null>(null)
-  const [dragOverId, setDragOverId] = useState<number | null>(null)
-  const [editingTodo, setEditingTodo] = useState<Todo | null>(null)
+  const [draftDue, setDraftDue] = useState<string | null>(null)
+  const [draftPriority, setDraftPriority] = useState<Todo['priority']>('medium')
+  const adding = useRef(false)
 
-  const locale = i18n.language === 'he' ? 'he-IL' : 'en-US'
+  // While a task is being dragged: the order shown on screen, saved when it is dropped.
+  const [drag, setDrag] = useState<{ id: number; ids: number[] } | null>(null)
+  const stopDrag = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopDrag.current?.(), [])
 
-  // ── fetch ──
-  useEffect(() => {
-    if (user) fetchTodos()
-  }, [user])
+  const allTags = Array.from(new Set(todos.flatMap(x => x.tags ?? []))).sort()
+  const activeList = lists.find(l => l.id === listId)
+  const inList = todos.filter(x => !activeList || x.list_id === activeList.id)
+  const activeCount = inList.filter(x => !x.completed).length
+  const filterCount = [query.trim(), priority, due, tag].filter(Boolean).length
 
-  async function fetchTodos() {
-    setLoading(true)
-    const { data, error } = await supabase
-      .from('table_todos')
-      .select('*')
-      .eq('user_id', user!.id)
-      .order('sort_order', { ascending: true })
-    if (error) { setError(friendlyError(error, 'errors.loadFailed')); setLoading(false); return }
-    setError(null)
+  const q = query.trim().toLowerCase()
+  const visible = inList
+    .filter(x => status === 'all' || x.completed === (status === 'completed'))
+    .filter(x => !priority || x.priority === priority)
+    .filter(x => !due || dueGroup(x.due_date) === due)
+    .filter(x => !tag || x.tags?.includes(tag))
+    .filter(x => !q || [x.title, x.content, ...(x.tags ?? []), ...(x.subtasks ?? []).map(s => s.title)].some(s => s?.toLowerCase().includes(q)))
+    .sort(sortBy === 'priority' ? byPriority : sortBy === 'due' ? byDue : (a, b) => a.sort_order - b.sort_order)
+  if (drag) visible.sort((a, b) => drag.ids.indexOf(a.id) - drag.ids.indexOf(b.id))
 
-    const fetched: Todo[] = (data ?? []).map((t: Todo) => ({
-      ...t,
-      recurrence_type: t.recurrence_type ?? 'none',
-      recurrence_weekdays: t.recurrence_weekdays ?? null,
-    }))
-    const rolled = await Promise.all(
-      fetched.map(async t => {
-        if (!needsRollover(t.due_date, t.recurrence_type)) return t
-        const nextDate = getNextOccurrence(t.due_date, t.recurrence_type, t.recurrence_weekdays, new Date())
-        if (!nextDate) return t
-        const changes = { due_date: nextDate, completed: false, updated_at: new Date().toISOString() }
-        const { error } = await supabase.from('table_todos').update(changes).eq('id', t.id)
-        if (error) { toastError(error, 'errors.saveFailed'); return t }
-        return { ...t, ...changes }
-      })
-    )
-    setTodos(rolled)
-    setLoading(false)
+  // Groups say "overdue", which means nothing for finished tasks.
+  const grouped = sortBy === 'due' && status === 'active'
+
+  function changeSort(s: SortBy) {
+    setSortBy(s)
+    localStorage.setItem(SORT_KEY, s)
   }
 
-  // ── add ──
-  async function handleAdd(todo: Omit<Todo, 'id' | 'created_at' | 'updated_at' | 'completed' | 'sort_order' | 'user_id'>) {
-    const maxOrder = todos.length ? Math.max(...todos.map(t => t.sort_order)) + 1 : 0
-    const { data, error } = await supabase
-      .from('table_todos')
-      .insert([{ ...todo, completed: false, sort_order: maxOrder, user_id: user?.id ?? null }])
-      .select()
-      .single()
-    if (error) { toastError(error, 'errors.saveFailed'); return }
-    setTodos(prev => [...prev, data])
-    setShowForm(false)
+  function clearFilters() {
+    setQuery(''); setPriority(null); setDue(null); setTag(null)
   }
 
-  // ── toggle ──
-  async function handleToggle(id: number, current: boolean) {
-    // Optimistic: flip now, undo if the save fails.
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: !current } : t))
-    const { error } = await supabase
-      .from('table_todos')
-      .update({ completed: !current, updated_at: new Date().toISOString() })
-      .eq('id', id)
-    if (error) {
-      setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: current } : t))
-      toastError(error, 'errors.saveFailed')
-    }
-  }
-
-  // ── delete (asks first) ──
-  async function handleDelete(todo: Todo): Promise<boolean> {
-    const ok = await confirmDialog({ title: t('confirm.deleteTask'), body: todo.title, danger: true })
-    if (!ok) return false
-    const { error } = await supabase.from('table_todos').delete().eq('id', todo.id)
-    if (error) { toastError(error, 'errors.deleteFailed'); return false }
-    setTodos(prev => prev.filter(x => x.id !== todo.id))
-    return true
-  }
-
-  // ── update ──
-  async function handleUpdate(id: number, changes: Partial<Todo>) {
-    const before = todos.find(t => t.id === id)
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, ...changes } : t))
-    const { error } = await supabase
-      .from('table_todos')
-      .update({ ...changes, updated_at: new Date().toISOString() })
-      .eq('id', id)
-    if (error) {
-      if (before) setTodos(prev => prev.map(t => t.id === id ? before : t))
-      toastError(error, 'errors.saveFailed')
-    }
-  }
-
-  // ── drag & drop ──
-  function handleDragStart(id: number) {
-    dragId.current = id
-  }
-
-  function handleDragOver(e: React.DragEvent, overId: number) {
-    e.preventDefault()
-    setDragOverId(overId)
-  }
-
-  async function handleDrop(overId: number) {
-    if (dragId.current === null || dragId.current === overId) {
-      setDragOverId(null)
-      return
-    }
-    const from = todos.findIndex(t => t.id === dragId.current)
-    const to = todos.findIndex(t => t.id === overId)
-    const reordered = [...todos]
-    const [moved] = reordered.splice(from, 1)
-    reordered.splice(to, 0, moved)
-    const updated = reordered.map((t, i) => ({ ...t, sort_order: i }))
-    const previous = todos
-    setTodos(updated)
-
-    // persist in batch; undo the move if any save fails
-    const results = await Promise.all(
-      updated.map(t => supabase.from('table_todos').update({ sort_order: t.sort_order }).eq('id', t.id))
-    )
-    const failed = results.find(r => r.error)
-    if (failed) { setTodos(previous); toastError(failed.error, 'errors.saveFailed') }
-    dragId.current = null
-    setDragOverId(null)
-  }
-
-  // ── derived data ──
-  const allTags = Array.from(new Set(todos.flatMap(t => t.tags ?? [])))
-
-  const visible = todos
-    .filter(t => {
-      if (filter === 'active') return !t.completed
-      if (filter === 'completed') return t.completed
-      return true
-    })
-    .filter(t => !filterTag || t.tags?.includes(filterTag))
-    .sort((a, b) => {
-      if (sortBy === 'priority') return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]
-      if (sortBy === 'due') {
-        if (!a.due_date && !b.due_date) return 0
-        if (!a.due_date) return 1
-        if (!b.due_date) return -1
-        return a.due_date.localeCompare(b.due_date)
-      }
-      return a.sort_order - b.sort_order
-    })
-
-  const activeCount = todos.filter(t => !t.completed).length
-
-  async function handleQuickAdd() {
+  async function quickAdd() {
     const title = draft.trim()
-    if (!title) return
-    setDraft('')
-    await handleAdd({ title, content: null, priority: 'medium', due_date: null, tags: null, recurrence_type: 'none', recurrence_weekdays: null })
+    if (!title || adding.current) return
+    adding.current = true
+    const ok = await add({
+      title, content: null, priority: draftPriority, due_date: draftDue, due_time: null,
+      list_id: activeList?.id ?? null, subtasks: [], tags: null, recurrence_type: 'none', recurrence_weekdays: null,
+    })
+    adding.current = false
+    if (ok) { setDraft(''); setDraftDue(null); setDraftPriority('medium') }
   }
+
+  const manualIds = () => [...todos].sort((a, b) => a.sort_order - b.sort_order).map(x => x.id)
+
+  function grab(e: React.PointerEvent, id: number) {
+    if (e.button !== 0) return
+    e.preventDefault()
+    let ids = manualIds()
+    setDrag({ id, ids })
+
+    const onMove = (ev: PointerEvent) => {
+      const row = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-todo-id]')
+      const over = Number(row?.dataset.todoId)
+      if (!row || over === id) return
+      const from = ids.indexOf(id), to = ids.indexOf(over)
+      if (to < 0) return
+      // Swap only past the middle, so rows of different heights don't flicker.
+      const box = row.getBoundingClientRect()
+      const past = ev.clientY > box.top + box.height / 2
+      if (to > from ? !past : past) return
+      ids = move(ids, from, to)
+      setDrag({ id, ids })
+    }
+    const finish = (save: boolean) => {
+      stopDrag.current?.()
+      setDrag(null)
+      if (save) reorder(ids)
+    }
+    const onUp = () => finish(true)
+    const onCancel = () => finish(false)
+    // On window, because React moves the row in the page while it is being dragged.
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    stopDrag.current = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      stopDrag.current = null
+    }
+  }
+
+  function moveByKey(id: number, step: -1 | 1) {
+    const neighbour = visible[visible.findIndex(x => x.id === id) + step]
+    if (!neighbour) return
+    const ids = manualIds()
+    reorder(move(ids, ids.indexOf(id), ids.indexOf(neighbour.id)))
+  }
+
+  const renderItem = (todo: Todo) => (
+    <TodoItem
+      key={todo.id}
+      todo={todo}
+      list={activeList ? undefined : lists.find(l => l.id === todo.list_id)}
+      dragging={drag?.id === todo.id}
+      onToggle={() => toggle(todo)}
+      onDelete={() => remove(todo)}
+      onOpen={() => setForm(todo)}
+      onToggleSubtask={sid => update(todo.id, { subtasks: todo.subtasks.map(s => s.id === sid ? { ...s, done: !s.done } : s) })}
+      onGrab={sortBy === 'order' ? e => grab(e, todo.id) : undefined}
+      onMove={step => moveByKey(todo.id, step)}
+    />
+  )
+
+  const chip = (key: string, label: string, on: boolean, onClick: () => void) => (
+    <button key={key} type="button" className={`${styles.tagFilterBtn} ${on ? styles.activeTag : ''}`} aria-pressed={on}
+      // Keeps the phone keyboard open while picking a date in quick add.
+      onMouseDown={e => e.preventDefault()} onClick={onClick}>{label}</button>
+  )
 
   return (
     <div
@@ -602,113 +171,120 @@ export default function Todos() {
     >
       <div className="card-head">
         <span className="card-tag"><CheckSquare size={16} /></span>
-        <span className="card-title">{t('todos.title', 'Today')}</span>
-        <span className="card-subtitle">{activeCount} left</span>
+        <span className="card-title">{t('todos.title')}</span>
+        <span className="card-subtitle">{t('todos.left', { n: activeCount })}</span>
         <div className="card-tools">
-          <button className="tool" onClick={() => setShowForm(x => !x)} title={t('todos.addNew')}><Plus size={14} /></button>
-          <button className="tool" title="Filter"><Filter size={14} /></button>
+          <button className="tool" onClick={() => setForm('new')} title={t('todos.newTask')} aria-label={t('todos.newTask')}><Plus size={14} /></button>
+          <button className={`tool ${styles.filterTool}`} data-on={filterCount > 0 || undefined} onClick={() => setShowFilters(x => !x)} aria-expanded={showFilters} title={t('todos.filter')} aria-label={t('todos.filter')}><Filter size={14} /></button>
         </div>
       </div>
 
-      {/* Full add form */}
-      {showForm && (
-        <AddTodoForm
-          onAdd={handleAdd}
-          existingTags={allTags}
-          onClose={() => setShowForm(false)}
-        />
-      )}
-
-      {/* Tabs */}
-      <div className={styles.todoTabs}>
-        {(['active', 'completed', 'all'] as const).map(f => (
-          <button
-            key={f}
-            className={styles.todoTab}
-            data-active={filter === f}
-            onClick={() => setFilter(f)}
-          >
-            {f === 'active' ? t('todos.active', 'Active') : f === 'all' ? t('common.all', 'All') : t('todos.completed', 'Done')}
+      <div className={styles.listBar}>
+        {chip('all', t('todos.allLists'), !activeList, () => setListId(null))}
+        {lists.map(l => (
+          <button key={l.id} type="button" className={`${styles.tagFilterBtn} ${activeList?.id === l.id ? styles.activeTag : ''}`} aria-pressed={activeList?.id === l.id} onClick={() => setListId(l.id)}>
+            <i className={styles.listDot} style={{ background: listColor(l.color) }} />{l.name}
           </button>
         ))}
-        <select
-          className={styles.sortSelect}
-          value={sortBy}
-          onChange={e => setSortBy(e.target.value as typeof sortBy)}
-        >
-          <option value="order">{t('todos.manualOrder', 'Manual')}</option>
-          <option value="priority">{t('todos.byPriority', 'Priority')}</option>
-          <option value="due">{t('todos.byDueDate', 'Due date')}</option>
+        {activeList && <button type="button" className={styles.tagFilterBtn} onClick={() => setListModal('edit')} title={t('todos.editList')} aria-label={t('todos.editList')}><Pencil size={12} /></button>}
+        <button type="button" className={styles.tagFilterBtn} onClick={() => setListModal('new')} title={t('todos.newList')} aria-label={t('todos.newList')}><Plus size={12} /></button>
+      </div>
+
+      {showFilters && (
+        <div className={styles.filterPanel}>
+          <div className={styles.search}>
+            <Search size={14} />
+            <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('todos.search')} aria-label={t('todos.search')} />
+          </div>
+          <div className={styles.tagFilter}>{PRIORITIES.map(p => chip(p, t('todos.' + p), priority === p, () => setPriority(priority === p ? null : p)))}</div>
+          <div className={styles.tagFilter}>{DUE_GROUPS.map(g => chip(g, t('todos.group.' + g), due === g, () => setDue(due === g ? null : g)))}</div>
+          {allTags.length > 0 && <div className={styles.tagFilter}>{allTags.map(x => chip(x, x, tag === x, () => setTag(tag === x ? null : x)))}</div>}
+        </div>
+      )}
+
+      <div className={styles.todoTabs}>
+        {(['active', 'completed', 'all'] as const).map(s => (
+          <button key={s} type="button" className={styles.todoTab} data-active={status === s} aria-pressed={status === s} onClick={() => setStatus(s)}>
+            {t(s === 'all' ? 'common.all' : 'todos.' + s)}
+          </button>
+        ))}
+        <select className={styles.sortSelect} value={sortBy} onChange={e => changeSort(e.target.value as SortBy)} aria-label={t('todos.sort')}>
+          <option value="due">{t('todos.byDueDate')}</option>
+          <option value="priority">{t('todos.byPriority')}</option>
+          <option value="order">{t('todos.manualOrder')}</option>
         </select>
       </div>
 
-      {/* Tag filter */}
-      {allTags.length > 0 && (
-        <div className={styles.tagFilter}>
-          <button className={`${styles.tagFilterBtn} ${!filterTag ? styles.activeTag : ''}`} onClick={() => setFilterTag(null)}>
-            {t('common.all', 'All')}
-          </button>
-          {allTags.map(tag => (
-            <button
-              key={tag}
-              className={`${styles.tagFilterBtn} ${filterTag === tag ? styles.activeTag : ''}`}
-              onClick={() => setFilterTag(filterTag === tag ? null : tag)}
-            >
-              {tag}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* List */}
-      <div className={styles.todoList}>
-        {loading && <EmptyState>{t('common.loading')}</EmptyState>}
-        {!loading && error && (
-          <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchTodos }}>{error}</EmptyState>
-        )}
-        {!loading && !error && visible.length === 0 && (
-          <EmptyState>
-            {filter === 'completed' ? t('todos.noCompleted', 'No completed tasks') : t('todos.noTasks', 'No tasks')}
-          </EmptyState>
-        )}
-        {visible.map(todo => (
-          <TodoItem
-            key={todo.id}
-            todo={todo}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-            onOpen={setEditingTodo}
-            isDragOver={dragOverId === todo.id}
-            locale={locale}
-            dragHandleProps={{
-              draggable: sortBy === 'order',
-              onDragStart: () => handleDragStart(todo.id),
-              onDragOver: (e) => handleDragOver(e, todo.id),
-              onDrop: () => handleDrop(todo.id),
-              onDragEnd: () => setDragOverId(null),
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Quick add */}
       <div className={styles.todoInput}>
         <Plus size={14} color="var(--ink-4)" />
         <input
-          placeholder={t('todos.addPlaceholder', 'Add a task…')}
+          placeholder={t('todos.quickAdd')}
+          aria-label={t('todos.quickAdd')}
+          enterKeyHint="done"
           value={draft}
           onChange={e => setDraft(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') handleQuickAdd() }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) quickAdd() }}
         />
+        {draft.trim() && <button type="button" className={styles.submitBtn} onMouseDown={e => e.preventDefault()} onClick={quickAdd}>{t('common.add')}</button>}
+      </div>
+      {draft.trim() && (
+        <div className={`${styles.tagFilter} ${styles.quickChips}`}>
+          {([['today', 0], ['tomorrow', 1], ['nextWeek', 7]] as const).map(([key, days]) => {
+            const day = dayStr(days)
+            return chip(key, t('todos.' + key), draftDue === day, () => setDraftDue(draftDue === day ? null : day))
+          })}
+          <span className={styles.chipGap} />
+          {PRIORITIES.map(p => chip(p, t('todos.' + p), draftPriority === p, () => setDraftPriority(p)))}
+        </div>
+      )}
+
+      <div className={styles.todoList}>
+        {loading && <EmptyState>{t('common.loading')}</EmptyState>}
+        {!loading && error && <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchTodos }}>{error}</EmptyState>}
+        {!loading && !error && visible.length === 0 && (filterCount > 0
+          ? <EmptyState action={{ label: t('todos.clearFilters'), onClick: clearFilters }}>{t('todos.noMatches')}</EmptyState>
+          : <EmptyState>{t(status === 'completed' ? 'todos.noCompleted' : 'todos.noTasks')}</EmptyState>)}
+        {!grouped && visible.map(renderItem)}
+        {grouped && DUE_GROUPS.map(g => {
+          const items = visible.filter(x => dueGroup(x.due_date) === g)
+          if (!items.length) return null
+          return (
+            <section key={g} className={styles.group} aria-label={t('todos.group.' + g)}>
+              <h3 className={styles.groupTitle} data-group={g}>{t('todos.group.' + g)} <span>{items.length}</span></h3>
+              {items.map(renderItem)}
+            </section>
+          )
+        })}
       </div>
 
-      {editingTodo && (
-        <EditTodoModal
-          todo={editingTodo}
+      {form && (
+        <TodoForm
+          key={form === 'new' ? 'new' : form.id}
+          todo={form === 'new' ? null : form}
+          lists={lists}
+          defaultListId={activeList?.id ?? null}
           existingTags={allTags}
-          onSave={handleUpdate}
-          onDelete={handleDelete}
-          onClose={() => setEditingTodo(null)}
+          onSave={values => form === 'new' ? add(values) : update(form.id, values)}
+          onDelete={form === 'new' ? undefined : () => { remove(form); setForm(null) }}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {listModal && (
+        <ListModal
+          list={listModal === 'edit' ? activeList ?? null : null}
+          onSave={async (name, color) => {
+            if (listModal === 'edit' && activeList) return updateList(activeList.id, { name, color })
+            const created = await createList(name, color)
+            if (created) setListId(created.id)
+            return !!created
+          }}
+          onDelete={async () => {
+            if (!activeList || !(await deleteList(activeList.id))) return false
+            forgetList(activeList.id)
+            setListId(null)
+            return true
+          }}
+          onClose={() => setListModal(null)}
         />
       )}
     </div>

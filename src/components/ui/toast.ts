@@ -3,7 +3,8 @@
 import { friendlyError } from '../../lib/errors'
 
 export type ToastKind = 'info' | 'error'
-export interface ToastItem { id: number; message: string; kind: ToastKind }
+export interface ToastAction { label: string; onClick: () => void }
+export interface ToastItem { id: number; message: string; kind: ToastKind; action?: ToastAction }
 
 type Listener = (items: ToastItem[]) => void
 
@@ -19,16 +20,18 @@ export function subscribeToasts(l: Listener) {
   return () => { listeners.delete(l) }
 }
 
-export function toast(message: string, kind: ToastKind = 'info') {
-  // Same message already on screen: don't stack duplicates.
-  if (items.some(i => i.message === message)) return
-  const id = nextId++
-  items = [...items, { id, message, kind }].slice(-3)
+export function dismissToast(id: number) {
+  items = items.filter(i => i.id !== id)
   emit()
-  setTimeout(() => {
-    items = items.filter(i => i.id !== id)
-    emit()
-  }, kind === 'error' ? 4500 : 2200)
+}
+
+export function toast(message: string, kind: ToastKind = 'info', action?: ToastAction) {
+  // Same message already on screen: don't stack duplicates (but a new action replaces the old one).
+  if (!action && items.some(i => i.message === message)) return
+  const id = nextId++
+  items = [...items.filter(i => i.message !== message), { id, message, kind, action }].slice(-3)
+  emit()
+  setTimeout(() => dismissToast(id), action ? 6000 : kind === 'error' ? 4500 : 2200)
 }
 
 /** Show a friendly, translated error toast for any error object. */
