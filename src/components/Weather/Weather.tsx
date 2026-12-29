@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CloudSun, MapPin } from 'lucide-react'
 import { useWidgetSettings } from '../../context/WidgetSettingsContext'
 import styles from './Weather.module.css'
 import { friendlyError } from '../../lib/errors'
+import { toast } from '../ui/toast'
 
 // ─── Types ────────────────────────────────────────────────────
 interface WeatherData {
@@ -44,6 +45,8 @@ interface SavedLocation {
 
 // ─── Constants ───────────────────────────────────────────────
 const API_KEY = import.meta.env.VITE_WEATHER_API_KEY as string
+/** Used when there is no saved location and the device doesn't share one. */
+const FALLBACK_LOCATION = 'Tel Aviv'
 const HEBREW_RE = new RegExp('[֐-׿]')
 
 // WeatherAPI.com's location search doesn't understand Hebrew place names,
@@ -102,9 +105,13 @@ export default function Weather() {
   const [newLabel, setNewLabel] = useState('')
   const [geoLoading, setGeoLoading] = useState(false)
 
+  // Only the newest request may change the screen (a slow old one must not overwrite it).
+  const lastRequest = useRef(0)
+
   // ── fetch weather ──
-  const fetchWeather = useCallback(async (locationQuery: string) => {
-    if (!locationQuery.trim()) return
+  const fetchWeather = useCallback(async (locationQuery: string): Promise<boolean> => {
+    if (!locationQuery.trim()) return false
+    const request = ++lastRequest.current
     setLoading(true)
     setError(null)
     try {
@@ -118,48 +125,56 @@ export default function Weather() {
         throw new Error(err?.error?.code === 1006 ? t('weather.locationNotFound') : t('weather.errorLoading'))
       }
       const json: WeatherData = await res.json()
+      if (request !== lastRequest.current) return true
       setData(json)
       setActiveLocation(resolvedQuery)
+      return true
     } catch (e) {
+      if (request !== lastRequest.current) return true
       // Our own messages above are already translated; network/other errors get a friendly one.
       const msg = e instanceof Error ? e.message : ''
       setError(msg === t('weather.locationNotFound') || msg === t('weather.errorLoading') ? msg : friendlyError(e, 'weather.errorLoading'))
       setData(null)
+      return false
     } finally {
-      setLoading(false)
+      if (request === lastRequest.current) setLoading(false)
     }
   }, [])
 
   // ── geolocation ──
-  function fetchByLocation() {
+  /** auto = on load: never complain, and never replace a place the user picked meanwhile. */
+  function fetchByLocation(auto = false) {
     if (!navigator.geolocation) {
-      setError(t('weather.noGeolocation'))
+      if (!auto) toast(t('weather.noGeolocation'), 'error')
       return
     }
+    const requestBefore = lastRequest.current
     setGeoLoading(true)
     navigator.geolocation.getCurrentPosition(
       pos => {
-        const q = `${pos.coords.latitude},${pos.coords.longitude}`
-        fetchWeather(q)
         setGeoLoading(false)
+        if (auto && lastRequest.current !== requestBefore) return
+        fetchWeather(`${pos.coords.latitude},${pos.coords.longitude}`)
       },
       () => {
-        setError(t('weather.cannotGetLocation'))
+        // Keep showing the current forecast.
+        if (!auto) toast(t('weather.cannotGetLocation'), 'error')
         setGeoLoading(false)
-      }
+      },
+      { timeout: 10_000, maximumAge: 10 * 60_000 },
     )
   }
 
   // ── load on mount ──
   useEffect(() => {
     if (!prefsLoaded) return
-    const defaultLocation = widgetPrefs.weather?.defaultLocation?.trim()
-    if (defaultLocation) {
-      fetchWeather(defaultLocation)
-    } else if (favorites.length > 0) {
-      fetchWeather(favorites[0].name)
+    const saved = widgetPrefs.weather?.defaultLocation?.trim() || favorites[0]?.name
+    if (saved) {
+      fetchWeather(saved).then(ok => { if (!ok) fetchWeather(FALLBACK_LOCATION) })
     } else {
-      fetchByLocation()
+      // Show a forecast right away; switch if the device shares its location.
+      fetchWeather(FALLBACK_LOCATION)
+      fetchByLocation(true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefsLoaded])
@@ -201,7 +216,7 @@ export default function Weather() {
         <span className="card-title">{t('weather.title', 'Weather')}</span>
         <span className="card-subtitle">{subtitle}</span>
         <div className="card-tools">
-          <button className="tool" onClick={fetchByLocation} disabled={geoLoading} title={t('weather.currentLocation')}>
+          <button className="tool" onClick={() => fetchByLocation()} disabled={geoLoading} title={t('weather.currentLocation')}>
             <MapPin size={14} />
           </button>
         </div>

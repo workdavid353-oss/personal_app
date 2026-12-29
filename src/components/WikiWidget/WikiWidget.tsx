@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { RefreshCw, BookOpen, ExternalLink } from 'lucide-react'
 import i18n from '../../i18n'
 import styles from './WikiWidget.module.css'
@@ -14,7 +14,7 @@ interface WikiSummary {
   content_urls: { desktop: { page: string } }
 }
 
-export default function WikiWidget(): ReactElement {
+export default function WikiWidget({ tabs }: { tabs: ReactNode }): ReactElement {
   const [lang, setLang] = useState<WikiLang>('en')
   const [article, setArticle] = useState<WikiSummary | null>(null)
   const [loading, setLoading] = useState(true)
@@ -50,8 +50,7 @@ export default function WikiWidget(): ReactElement {
     >
       <div className="card-head">
         <span className="card-tag"><BookOpen size={16} /></span>
-        <span className="card-title">Wikipedia</span>
-        <span className="card-subtitle">random</span>
+        <span className="card-title">{i18n.t('reading.title')}</span>
         <div className="card-tools">
           <button
             className={`tool ${styles.langBtn} ${lang === 'en' ? styles.langBtnActive : ''}`}
@@ -75,6 +74,8 @@ export default function WikiWidget(): ReactElement {
           </button>
         </div>
       </div>
+
+      {tabs}
 
       <div className={styles.body} dir={lang === 'he' ? 'rtl' : 'ltr'}>
         {loading && !article && (

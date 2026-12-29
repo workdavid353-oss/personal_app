@@ -283,8 +283,7 @@ const en = {
     notes: 'Notes',
     stocks: 'Stocks',
     bankRates: 'Bank Rates',
-    wiki: 'Wikipedia',
-    spanishReader: 'Spanish Reader',
+    wiki: 'Reading: Wikipedia and Spanish',
   },
   bankRates: {
     title: 'Bank of Israel Rates',
@@ -304,6 +303,11 @@ const en = {
       DKK: '🇩🇰 Danish Krone',
       SEK: '🇸🇪 Swedish Krone',
     },
+  },
+  reading: {
+    title: 'Reading',
+    wiki: 'Wikipedia',
+    spanish: 'Spanish',
   },
   reminders: {
     title: 'Reminders',
@@ -329,7 +333,7 @@ const en = {
     widgetsDesc: 'Choose which widgets appear on your dashboard.',
     weather: 'Weather',
     weatherLocation: 'Default location',
-    weatherLocationDesc: 'Leave empty to use your current location automatically.',
+    weatherLocationDesc: 'Leave empty to use your current location. If it is not available, Tel Aviv is shown.',
     weatherLocationPlaceholder: 'e.g. Tel Aviv',
     weatherLocationSaved: 'Saved',
   },

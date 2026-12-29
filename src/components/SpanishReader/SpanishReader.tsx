@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { RefreshCw, BookOpen, Play, Pause, Square } from 'lucide-react'
 import { useWidgetSettings } from '../../context/WidgetSettingsContext'
 import i18n from '../../i18n'
@@ -65,7 +65,7 @@ const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   advanced:     'C1–C2',
 }
 
-export default function SpanishReader(): ReactElement {
+export default function SpanishReader({ tabs, active }: { tabs: ReactNode; active: boolean }): ReactElement {
   const { widgetPrefs, prefsLoaded, updateWidgetPref } = useWidgetSettings()
 
   // Read saved prefs immediately so initial state is correct on first render
@@ -95,6 +95,9 @@ export default function SpanishReader(): ReactElement {
     setAudioState('idle')
     setSpeakingIdx(null)
   }
+
+  // Switched to the other tab: don't keep reading aloud in the background.
+  useEffect(() => { if (!active) { stopAudio(); setTooltip(null) } }, [active])
 
   // ── Precompute word offsets; stop audio on new article ────────
 
@@ -283,7 +286,7 @@ export default function SpanishReader(): ReactElement {
     >
       <div className="card-head">
         <span className="card-tag"><BookOpen size={16} /></span>
-        <span className="card-title">Spanish Reader</span>
+        <span className="card-title">{i18n.t('reading.title')}</span>
         <span className={`card-subtitle ${styles.hoverHint}`}>hover · click to hear</span>
         <div className="card-tools">
           {audioState !== 'idle' && (
@@ -312,6 +315,8 @@ export default function SpanishReader(): ReactElement {
           </button>
         </div>
       </div>
+
+      {tabs}
 
       {/* Difficulty selector */}
       <div className={styles.difficultyRow}>

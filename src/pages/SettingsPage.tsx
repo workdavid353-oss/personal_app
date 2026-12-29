@@ -1,5 +1,5 @@
 // src/pages/SettingsPage.tsx
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Languages, ChevronRight, Check,
@@ -21,7 +21,6 @@ const WIDGET_META: Record<WidgetKey, { icon: LucideIcon; accentSoft: string }> =
   stocks:        { icon: TrendingUp,  accentSoft: 'var(--tangerine-soft)' },
   bankRates:     { icon: Globe,       accentSoft: 'var(--sage-soft)' },
   wiki:          { icon: BookOpen,    accentSoft: 'var(--sky-soft)' },
-  spanishReader: { icon: BookOpen,    accentSoft: 'var(--tangerine-soft)' },
 }
 const WIDGET_KEYS = Object.keys(WIDGET_META) as WidgetKey[]
 
@@ -50,10 +49,16 @@ function RowIcon({ icon: Icon, accentSoft }: { icon: LucideIcon; accentSoft: str
 export default function SettingsPage() {
   const { t } = useTranslation()
   const { lang, toggleLang } = useLang()
-  const { widgets, toggle, widgetPrefs, updateWidgetPref } = useWidgetSettings()
+  const { widgets, toggle, widgetPrefs, prefsLoaded, updateWidgetPref } = useWidgetSettings()
 
   const [location, setLocation] = useState(widgetPrefs.weather?.defaultLocation ?? '')
   const [saved, setSaved] = useState(false)
+
+  // Opened directly: the saved location arrives after the first render.
+  useEffect(() => {
+    if (prefsLoaded) setLocation(widgetPrefs.weather?.defaultLocation ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefsLoaded])
 
   async function saveLocation() {
     await updateWidgetPref('weather', { ...widgetPrefs.weather, defaultLocation: location.trim() })
@@ -122,7 +127,7 @@ export default function SettingsPage() {
                 onKeyDown={e => e.key === 'Enter' && saveLocation()}
                 placeholder={t('settings.weatherLocationPlaceholder')}
               />
-              <button className={styles.saveBtn} onClick={saveLocation}>
+              <button className={styles.saveBtn} onClick={saveLocation} disabled={!prefsLoaded}>
                 {saved ? <Check size={14} /> : t('common.save')}
               </button>
             </div>

@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 import { toastError } from '../components/ui/toast'
 
-export type WidgetKey = 'todos' | 'weather' | 'news' | 'notes' | 'stocks' | 'newsDigest' | 'bankRates' | 'wiki' | 'spanishReader'
+export type WidgetKey = 'todos' | 'weather' | 'news' | 'notes' | 'stocks' | 'newsDigest' | 'bankRates' | 'wiki'   // wiki = the reading widget: Wikipedia + Spanish
 export type ColKey = 'col1' | 'col2' | 'col3'
 export type WidgetLayout = Record<ColKey, WidgetKey[]>
 
@@ -13,16 +13,16 @@ type WidgetPrefs = Record<string, Record<string, string>>
 
 const DEFAULTS: WidgetMap = {
   todos: true, weather: true, news: true, notes: true,
-  stocks: true, newsDigest: true, bankRates: true, wiki: true, spanishReader: true,
+  stocks: true, newsDigest: true, bankRates: true, wiki: true,
 }
 
 const DEFAULT_COLLAPSED: Record<WidgetKey, boolean> = {
   todos: false, weather: false, news: false, notes: false,
-  stocks: false, newsDigest: false, bankRates: false, wiki: false, spanishReader: false,
+  stocks: false, newsDigest: false, bankRates: false, wiki: false,
 }
 
 export const DEFAULT_LAYOUT: WidgetLayout = {
-  col1: ['todos', 'bankRates', 'spanishReader'],
+  col1: ['todos', 'bankRates'],
   col2: ['weather', 'newsDigest', 'wiki'],
   col3: ['notes', 'stocks', 'news'],
 }
@@ -67,11 +67,14 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
   const [widgets, setWidgets]               = useState<WidgetMap>(DEFAULTS)
   const [widgetLayout, setWidgetLayout]     = useState<WidgetLayout>(DEFAULT_LAYOUT)
   const [widgetPrefs, setWidgetPrefs]       = useState<WidgetPrefs>({})
-  const [prefsLoaded, setPrefsLoaded]       = useState(false)
+  // Whose settings are loaded. Compared during render, so widgets that appear together with a
+  // new sign-in never see "loaded" while still holding the defaults.
+  const [loadedFor, setLoadedFor]           = useState<string | null>(null)
+  const prefsLoaded = !user || loadedFor === user.id
   const [widgetCollapsed, setWidgetCollapsed] = useState<Record<WidgetKey, boolean>>(DEFAULT_COLLAPSED)
 
   useEffect(() => {
-    if (!user) { setPrefsLoaded(true); return }
+    if (!user) return
     const uid = user.id
 
     async function load() {
@@ -85,7 +88,12 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
         if (error) {
           toastError(error, 'errors.loadFailed')
         } else {
-          if (data?.widgets)       setWidgets({ ...DEFAULTS, ...data.widgets })
+          if (data?.widgets) {
+            // The Spanish reader used to be its own widget: show the merged one if either was on.
+            const { spanishReader, ...saved } = data.widgets as Partial<WidgetMap> & { spanishReader?: boolean }
+            const next = { ...DEFAULTS, ...saved }
+            setWidgets({ ...next, wiki: next.wiki || spanishReader === true })
+          }
           if (data?.widget_layout) setWidgetLayout(normalizeLayout(data.widget_layout))
           if (data?.widget_prefs) {
             const prefs = data.widget_prefs as WidgetPrefs
@@ -102,7 +110,7 @@ export function WidgetSettingsProvider({ children }: { children: ReactNode }) {
       } catch {
         // network failure — proceed with defaults
       } finally {
-        setPrefsLoaded(true)
+        setLoadedFor(uid)
       }
     }
 

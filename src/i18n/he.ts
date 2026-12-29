@@ -283,8 +283,7 @@ const he = {
     notes: 'פתקים',
     stocks: 'מניות',
     bankRates: 'שערי מט"ח',
-    wiki: 'ויקיפדיה',
-    spanishReader: 'קריאה בספרדית',
+    wiki: 'קריאה: ויקיפדיה וספרדית',
   },
   bankRates: {
     title: 'שערי בנק ישראל',
@@ -304,6 +303,11 @@ const he = {
       DKK: '🇩🇰 קרונה דנית',
       SEK: '🇸🇪 קרונה שוודית',
     },
+  },
+  reading: {
+    title: 'קריאה',
+    wiki: 'ויקיפדיה',
+    spanish: 'ספרדית',
   },
   reminders: {
     title: 'תזכורות',
@@ -329,7 +333,7 @@ const he = {
     widgetsDesc: 'בחר אילו ווידג\'טים יופיעו בלוח הבקרה שלך.',
     weather: 'מזג אוויר',
     weatherLocation: 'מיקום ברירת מחדל',
-    weatherLocationDesc: 'השאר ריק כדי להשתמש במיקום הנוכחי שלך אוטומטית.',
+    weatherLocationDesc: 'השאר ריק כדי להשתמש במיקום הנוכחי. אם הוא לא זמין, תוצג תל אביב.',
     weatherLocationPlaceholder: 'לדוגמה: תל אביב',
     weatherLocationSaved: 'נשמר',
   },

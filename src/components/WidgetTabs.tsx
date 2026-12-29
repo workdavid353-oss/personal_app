@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  CheckSquare, CloudSun, Newspaper, Sparkles, FileText, TrendingUp, Globe, BookOpen, GraduationCap,
+  CheckSquare, CloudSun, Newspaper, Sparkles, FileText, TrendingUp, Globe, BookOpen,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { WidgetKey } from '../context/WidgetSettingsContext'
@@ -10,7 +10,7 @@ import styles from './WidgetTabs.module.css'
 
 const ICONS: Record<WidgetKey, LucideIcon> = {
   todos: CheckSquare, weather: CloudSun, news: Newspaper, newsDigest: Sparkles, notes: FileText,
-  stocks: TrendingUp, bankRates: Globe, wiki: BookOpen, spanishReader: GraduationCap,
+  stocks: TrendingUp, bankRates: Globe, wiki: BookOpen,
 }
 
 // Kept outside the component so returning from another page reopens the same widget.
