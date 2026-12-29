@@ -222,6 +222,8 @@ const he = {
   notes: {
     new: 'חדש',
     empty: 'אין פתקים עדיין',
+    search: 'חיפוש בפתקים…',
+    noResults: 'לא נמצאו פתקים.',
     createFirst: 'צור פתק ראשון ✦',
     changeColor: 'שנה צבע',
     titlePlaceholder: 'כותרת...',

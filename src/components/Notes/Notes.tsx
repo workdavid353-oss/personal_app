@@ -1,6 +1,6 @@
 // src/components/Notes/Notes.tsx
 import { useRef, useState } from 'react'
-import { Plus, Loader2, FileText } from 'lucide-react'
+import { Plus, Loader2, FileText, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNotes } from './useNotes'
 import { useNoteCategories } from './useNoteCategories'
@@ -8,6 +8,7 @@ import NoteItem from './NoteItem'
 import CategoryBar, { type CategoryFilter } from './CategoryBar'
 import { EmptyState } from '../ui/EmptyState'
 import { confirmDialog } from '../ui/confirm'
+import { noteMatches, searchWords } from './search'
 import type { Note } from '../../lib/supabase'
 import styles from './Notes.module.css'
 
@@ -16,6 +17,9 @@ export default function Notes() {
   const { notes, loading, error, refetch, addNote, updateNote, reorderNotes, deleteNote } = useNotes()
   const { categories, addCategory, updateCategory, deleteCategory } = useNoteCategories()
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all')
+  const [query, setQuery] = useState('')
+  const words = searchWords(query)
+  const searchRef = useRef<HTMLInputElement>(null)
   const dragIndex = useRef<number | null>(null)
 
   const handleDragStart = (index: number) => { dragIndex.current = index }
@@ -26,7 +30,16 @@ export default function Notes() {
   }
   const handleDragEnd = () => { dragIndex.current = null }
 
-  const handleAddNote = () => addNote(typeof activeFilter === 'number' ? activeFilter : null)
+  // A new search looks in every category; picking one afterwards narrows it.
+  const handleSearch = (value: string) => {
+    if (!words.length && value.trim()) setActiveFilter('all')
+    setQuery(value)
+  }
+
+  const handleAddNote = () => {
+    setQuery('')   // a new, empty note would not match the search
+    addNote(typeof activeFilter === 'number' ? activeFilter : null)
+  }
 
   const handleDeleteCategory = async (id: number) => {
     const cat = categories.find(c => c.id === id)
@@ -52,6 +65,7 @@ export default function Notes() {
   }
 
   const visibleNotes = notes.filter(n => {
+    if (!noteMatches(n, words)) return false
     if (activeFilter === 'all') return true
     if (activeFilter === 'none') return n.category_id == null
     return n.category_id === activeFilter
@@ -73,6 +87,26 @@ export default function Notes() {
         </div>
       </div>
 
+      {(notes.length > 0 || query) && (
+        <div className={styles.search}>
+          <Search size={14} />
+          <input
+            ref={searchRef}
+            value={query}
+            onChange={e => handleSearch(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Escape') setQuery('') }}
+            placeholder={t('notes.search')}
+            aria-label={t('notes.search')}
+            enterKeyHint="search"
+          />
+          {query && (
+            <button className={styles.searchClear} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label={t('common.clear')}>
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      )}
+
       <CategoryBar
         categories={categories}
         activeFilter={activeFilter}
@@ -88,6 +122,7 @@ export default function Notes() {
           <NoteItem
             key={note.id}
             note={note}
+            searchWords={words}
             index={notes.findIndex(n => n.id === note.id)}
             categories={categories}
             onUpdate={updateNote}
@@ -102,8 +137,9 @@ export default function Notes() {
         {error && !loading && (
           <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: refetch }}>{error}</EmptyState>
         )}
-        {visibleNotes.length === 0 && !loading && !error && (
-          <EmptyState action={{ label: t('notes.createFirst'), onClick: handleAddNote }}>{t('notes.empty')}</EmptyState>
+        {visibleNotes.length === 0 && !loading && !error && (words.length > 0
+          ? <EmptyState>{t('notes.noResults')}</EmptyState>
+          : <EmptyState action={{ label: t('notes.createFirst'), onClick: handleAddNote }}>{t('notes.empty')}</EmptyState>
         )}
       </div>
     </div>

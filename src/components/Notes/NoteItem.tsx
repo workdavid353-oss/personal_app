@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Note, NoteCategory } from '../../lib/supabase'
 import { CATEGORY_COLORS, DEFAULT_NOTE_COLOR } from './colors'
 import { Modal } from '../ui/Modal'
+import { Highlight, previewText } from './search'
 import styles from './Notes.module.css'
 
 const COLOR_DROPDOWN_WIDTH = 140
@@ -14,6 +15,7 @@ type CreateCategory = (name: string, color: string) => Promise<NoteCategory | nu
 
 interface Props {
   note: Note
+  searchWords: string[]
   index: number
   categories: NoteCategory[]
   onUpdate: (id: number, changes: Partial<Pick<Note, 'content' | 'title' | 'category_id' | 'completed'>>) => void
@@ -177,7 +179,7 @@ function EditNoteModal({ note, categories, onSave, onCreateCategory, onClose }: 
 }
 
 export default function NoteItem({
-  note, index, categories, onUpdate, onCreateCategory, onDelete, onDragStart, onDragEnter, onDragEnd,
+  note, searchWords, index, categories, onUpdate, onCreateCategory, onDelete, onDragStart, onDragEnter, onDragEnd,
 }: Props) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
@@ -289,7 +291,7 @@ export default function NoteItem({
             onClick={() => setEditing(true)}
             dir="auto"
           >
-            {note.title || t('notes.titlePlaceholder')}
+            {note.title ? <Highlight text={note.title} words={searchWords} /> : t('notes.titlePlaceholder')}
           </span>
         </div>
 
@@ -322,7 +324,7 @@ export default function NoteItem({
         onClick={() => setEditing(true)}
         dir="auto"
       >
-        {note.content || t('notes.noContent')}
+        {note.content ? <Highlight text={previewText(note.content, searchWords)} words={searchWords} /> : t('notes.noContent')}
       </div>
 
       {editing && (

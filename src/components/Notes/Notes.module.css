@@ -1,4 +1,12 @@
 /* restyled: Radix Themes RTL — tokens from index.css */
+/* ─── Search ─── */
+.search { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; margin-bottom: 8px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-3); flex-shrink: 0; }
+.search:focus-within { box-shadow: 0 0 0 1px var(--ink-4); }
+.search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
+.searchClear { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-inline-end: -6px; background: none; border: none; color: inherit; cursor: pointer; }
+.searchClear:hover { color: var(--ink); }
+.noteItem mark { background: #ffd84d; color: #1a1a1a; border-radius: 2px; }
+
 /* ─── Notes list ─── */
 .notesList { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
 
@@ -298,6 +306,8 @@
 /* ─── Touch: finger-sized targets ─── */
 @media (pointer: coarse) {
   .categoryChips { gap: 6px; }
+  .search { min-height: 44px; }
+  .searchClear { width: 40px; height: 40px; }
   .categoryChip { min-height: 34px; padding: 4px 12px; }
   .categoryManageBtn { width: 34px; height: 34px; }
   .iconBtn { width: 34px; height: 34px; }

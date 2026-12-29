@@ -222,6 +222,8 @@ const en = {
   notes: {
     new: 'New',
     empty: 'No notes yet',
+    search: 'Search notes…',
+    noResults: 'No notes found.',
     createFirst: 'Create first note ✦',
     changeColor: 'Change color',
     titlePlaceholder: 'Title...',
