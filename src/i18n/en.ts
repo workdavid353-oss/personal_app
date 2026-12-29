@@ -273,6 +273,7 @@ const en = {
   newsDigest: {
     title: 'News Digest',
     empty: 'No digest items yet.',
+    showMore: 'Show more',
   },
   widgets: {
     title: 'Widgets',

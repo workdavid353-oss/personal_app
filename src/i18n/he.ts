@@ -273,6 +273,7 @@ const he = {
   newsDigest: {
     title: 'תקצירי חדשות',
     empty: 'אין תקצירים עדיין.',
+    showMore: 'הצג עוד',
   },
   widgets: {
     title: 'ווידג\'טים',

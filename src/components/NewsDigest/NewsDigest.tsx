@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase'
 import styles from './NewsDigest.module.css'
 import { friendlyError } from '../../lib/errors'
 
+const PAGE_SIZE = 20
+
 interface DigestItem {
   id: number
   run_at: string
@@ -38,6 +40,8 @@ function parseSources(raw: string): Source[] {
 export default function NewsDigest() {
   const { t } = useTranslation()
   const [items, setItems] = useState<DigestItem[]>([])
+  const [limit, setLimit] = useState(PAGE_SIZE)
+  const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const fetchDigest = useCallback(async () => {
@@ -47,15 +51,17 @@ export default function NewsDigest() {
       .from('table_news_digest')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(10)
+      .order('id', { ascending: false })
+      .limit(limit + 1) // one extra, to know whether there is more to show
 
     if (error) setError(friendlyError(error, 'errors.loadFailed'))
     else {
       const items = data as DigestItem[]
-      setItems(items)
+      setItems(items.slice(0, limit))
+      setHasMore(items.length > limit)
     }
     setLoading(false)
-  }, [])
+  }, [limit])
 
   useEffect(() => { fetchDigest() }, [fetchDigest])
 
@@ -110,6 +116,12 @@ export default function NewsDigest() {
             </div>
           )
         })}
+
+        {hasMore && (
+          <button className={styles.moreBtn} onClick={() => setLimit(items.length + PAGE_SIZE)} disabled={loading}>
+            {loading ? t('common.loading') : t('newsDigest.showMore')}
+          </button>
+        )}
       </div>
     </div>
   )
