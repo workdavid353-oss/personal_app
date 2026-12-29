@@ -81,11 +81,10 @@ export default function NewsDigest() {
         )}
         {loading && items.length === 0 && <div className={styles.empty}>{t('common.loading')}</div>}
 
-        {items.map((item, i) => {
+        {items.map(item => {
           const sources = parseSources(item.sources)
           return (
             <div key={item.id} className={styles.digestItem}>
-              <span className={styles.digestNum}>{String(i + 1).padStart(2, '0')}</span>
               <div className={styles.digestBody}>
                 <div className={styles.digestHeadline}>{item.title}</div>
                 <div className={styles.digestSummary}>{item.summary}</div>
