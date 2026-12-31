@@ -16,7 +16,6 @@ export default function BankRates() {
   const { rates, loading, error, refresh } = useBankRates()
   const [showAll, setShowAll] = useState(false)
   const [query, setQuery] = useState('')
-  const [converting, setConverting] = useState(false)
   const [currency, setCurrency] = useState('USD')
 
   const names = t('bankRates.currencies', { returnObjects: true }) as Record<string, string>
@@ -63,7 +62,7 @@ export default function BankRates() {
           <div className={styles.list}>
             {shown.map(rate => (
               <button key={rate.currency} type="button" className={styles.row} title={t('bankRates.convert')}
-                onClick={() => { setCurrency(rate.currency); setConverting(true) }}>
+                onClick={() => setCurrency(rate.currency)}>
                 <span className={styles.name}>
                   {nameOf(rate.currency)}
                   {rate.unit > 1 && <Num className={styles.unit}>×{rate.unit}</Num>}
@@ -80,13 +79,10 @@ export default function BankRates() {
               {t(showAll ? 'bankRates.fewer' : 'bankRates.all')}
               <ChevronDown size={18} aria-hidden className={showAll ? styles.flipped : ''} />
             </button>
-            <button type="button" className="btn-soft btn-quiet" onClick={() => setConverting(x => !x)} aria-expanded={converting}>
-              {t('bankRates.convert')}
-            </button>
             {refreshBtn('icon-btn phone-only')}
           </div>
 
-          {converting && <Converter rates={rates} currency={currency} onCurrency={setCurrency} nameOf={nameOf} />}
+          <Converter rates={rates} currency={currency} onCurrency={setCurrency} nameOf={nameOf} />
         </>
       )}
     </div>
@@ -114,6 +110,7 @@ function Converter({ rates, currency, onCurrency, nameOf }: ConverterProps) {
 
   return (
     <div className={styles.converter}>
+      <h3 className={styles.converterTitle}>{t('bankRates.convert')}</h3>
       <div className={styles.convertRow}>
         <label className={styles.amount}>
           <span className={styles.label}>{t('bankRates.amount')}</span>

@@ -7,7 +7,7 @@ import type { WidgetKey } from '../context/WidgetSettingsContext'
 
 export type TabKey = 'today' | 'tasks' | 'notes' | 'money' | 'news' | 'weather'
 
-/** The five sections: tabs on a phone. The side menu on a computer shows only Money. */
+/** The five sections: tabs on a phone, all in the columns on a computer. */
 const TABS: { key: TabKey; icon: LucideIcon; widgets: WidgetKey[] }[] = [
   { key: 'today', icon: Sun,         widgets: [] },
   { key: 'tasks', icon: CircleCheck, widgets: ['todos'] },

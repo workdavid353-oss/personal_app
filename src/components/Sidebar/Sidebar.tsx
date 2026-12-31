@@ -12,7 +12,6 @@ import { encryptPassword, decryptPassword, isEncrypted } from '../../lib/crypto'
 import { confirmDialog } from '../ui/confirm'
 import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
 import { useNow } from '../../lib/useNow'
-import { useTab } from '../../lib/useTab'
 import { loadPush } from '../../lib/push'
 import { ThemeMenu } from '../ThemeMenu'
 import { useLinks } from './useLinks'
@@ -55,7 +54,6 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
   const { t } = useTranslation()
   const { lang, toggleLang } = useLang()
   const { widgets } = useWidgetSettings()
-  const { tabs, tab, go } = useTab()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const now = useNow()
@@ -200,7 +198,6 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
   const locale = lang === 'he' ? 'he-IL' : 'en-US'
   const widgetCount = Object.values(widgets).filter(Boolean).length
   const hasPasswords = links.some(l => l.password)
-  const goldItems = !widgets.bankRates   // otherwise it is opened from the gold card
 
   const lockBtn = hasPasswords && (
     <button
@@ -251,20 +248,9 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
               </button>
             </div>
             <div className={styles.sections}>
-              {/* Only Money: the owner didn't want the other sections here. Phones have them all as tabs. */}
-              {tabs.filter(x => x.key === 'money').map(({ key, icon: Icon }) => {
-                const current = pathname === '/' && tab === key
-                return (
-                  <button key={key} type="button" className={styles.section} aria-current={current ? 'true' : undefined} onClick={() => go(key)} title={collapsed ? t(`nav.${key}`) : undefined} aria-label={t(`nav.${key}`)}>
-                    <Icon size={20} aria-hidden />{!collapsed && t(`nav.${key}`)}
-                  </button>
-                )
-              })}
-              {goldItems && (
-                <button type="button" className={styles.section} aria-current={pathname === '/gold-items' ? 'page' : undefined} onClick={() => navigate('/gold-items')} title={collapsed ? t('gold.seeDeals') : undefined} aria-label={t('gold.seeDeals')}>
-                  <Coins size={20} aria-hidden />{!collapsed && t('gold.seeDeals')}
-                </button>
-              )}
+              <button type="button" className={styles.section} aria-current={pathname === '/gold-items' ? 'page' : undefined} onClick={() => navigate('/gold-items')} title={collapsed ? t('gold.seeDeals') : undefined} aria-label={t('gold.seeDeals')}>
+                <Coins size={20} aria-hidden />{!collapsed && t('gold.seeDeals')}
+              </button>
             </div>
           </>
         )}
@@ -431,11 +417,9 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
                   <button type="button" className={styles.settingRow} onClick={() => navigate('/settings#widgets')}>
                     <LayoutGrid size={20} aria-hidden /><span>{t('settings.whatOnToday')}</span><small>{widgetCount}</small><ChevronLeft size={18} aria-hidden />
                   </button>
-                  {goldItems && (
-                    <button type="button" className={styles.settingRow} onClick={() => navigate('/gold-items')}>
-                      <Coins size={20} aria-hidden /><span>{t('gold.seeDeals')}</span><ChevronLeft size={18} aria-hidden />
-                    </button>
-                  )}
+                  <button type="button" className={styles.settingRow} onClick={() => navigate('/gold-items')}>
+                    <Coins size={20} aria-hidden /><span>{t('gold.seeDeals')}</span><ChevronLeft size={18} aria-hidden />
+                  </button>
                   {user && (
                     <button type="button" className={styles.settingRow} onClick={signOut}>
                       <LogOut size={20} aria-hidden /><span>{t('app.logout')}</span><small dir="ltr">{user.email}</small>

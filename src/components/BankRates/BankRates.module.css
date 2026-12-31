@@ -14,11 +14,12 @@
 [dir="rtl"] .change, [dir="rtl"] .rate { text-align: left; }
 
 .actions { display: flex; gap: 8px; margin-top: 8px; }
-.actions > :not(:last-child), .actions > :nth-child(2) { flex: 1; }
+.actions > :first-child { flex: 1; }
 .actions svg { transition: transform 0.15s; }
 .flipped { transform: rotate(180deg); }
 
 .converter { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.converterTitle { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
 .convertRow { display: flex; align-items: flex-end; gap: 8px; }
 .amount, .currency { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .label { font-size: 14px; color: var(--ink-3); }
