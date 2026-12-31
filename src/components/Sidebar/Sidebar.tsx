@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowDown, ArrowUp, Bell, ChevronDown, ChevronLeft, Coins, Eye, EyeOff, Globe, KeyRound, Languages, LayoutGrid, Lock, LockOpen, LogOut, Menu, Pencil, Plus, Search, Settings, Trash2, User, X,
+  ArrowDown, ArrowUp, Bell, ChevronDown, ChevronLeft, Coins, Eye, EyeOff, Globe, House, KeyRound, Languages, LayoutGrid, Lock, LockOpen, LogOut, Menu, Pencil, Plus, Search, Settings, Trash2, User, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
@@ -248,6 +248,9 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
               </button>
             </div>
             <div className={styles.sections}>
+              <button type="button" className={styles.section} aria-current={pathname === '/' ? 'page' : undefined} onClick={() => navigate('/')} title={collapsed ? t('nav.home') : undefined} aria-label={t('nav.home')}>
+                <House size={20} aria-hidden />{!collapsed && t('nav.home')}
+              </button>
               <button type="button" className={styles.section} aria-current={pathname === '/gold-items' ? 'page' : undefined} onClick={() => navigate('/gold-items')} title={collapsed ? t('gold.seeDeals') : undefined} aria-label={t('gold.seeDeals')}>
                 <Coins size={20} aria-hidden />{!collapsed && t('gold.seeDeals')}
               </button>

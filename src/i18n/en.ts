@@ -463,6 +463,7 @@ const en = {
     off: 'Off',
   },
   nav: {
+    home: 'Home',
     today: 'Today',
     tasks: 'Tasks',
     notes: 'Notes',

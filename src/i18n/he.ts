@@ -463,6 +463,7 @@ const he = {
     off: 'כבוי',
   },
   nav: {
+    home: 'דף הבית',
     today: 'היום',
     tasks: 'משימות',
     notes: 'פתקים',
