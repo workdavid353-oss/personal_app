@@ -78,7 +78,7 @@ export function RowMenu({ label, items }: { label: string; items: (MenuItem | fa
         aria-expanded={open}
         onClick={() => setOpen(x => !x)}
       >
-        <MoreHorizontal size={16} />
+        <MoreHorizontal size={18} />
       </button>
       {open && createPortal(
         <div

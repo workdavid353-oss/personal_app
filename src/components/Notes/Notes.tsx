@@ -1,12 +1,14 @@
 // src/components/Notes/Notes.tsx
 import { useRef, useState } from 'react'
-import { Plus, Loader2, FileText, Search, X } from 'lucide-react'
+import { Plus, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNotes } from './useNotes'
 import { useNoteCategories } from './useNoteCategories'
 import NoteItem from './NoteItem'
 import CategoryBar, { type CategoryFilter } from './CategoryBar'
+import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
 import { EmptyState } from '../ui/EmptyState'
+import { MenuButton, ScreenHeader } from '../ui/ScreenHeader'
 import { confirmDialog } from '../ui/confirm'
 import { noteMatches, searchWords } from './search'
 import type { Note } from '../../lib/supabase'
@@ -14,6 +16,7 @@ import styles from './Notes.module.css'
 
 export default function Notes() {
   const { t } = useTranslation()
+  const isMobile = useMediaQuery(MOBILE_QUERY)
   const { notes, loading, error, refetch, addNote, updateNote, reorderNotes, deleteNote } = useNotes()
   const { categories, addCategory, updateCategory, deleteCategory } = useNoteCategories()
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all')
@@ -72,21 +75,25 @@ export default function Notes() {
   })
 
   return (
-    <div className="card card-accent">
+    <>
+      {isMobile && (
+        <ScreenHeader title={t('notes.title')} sub={t('notes.count', { count: notes.length })}>
+          <MenuButton />
+          <button type="button" className="icon-btn icon-btn-main" onClick={handleAddNote} disabled={loading} aria-label={t('notes.newNote')}><Plus size={24} /></button>
+        </ScreenHeader>
+      )}
+    <div className="card bare">
       <div className="card-head">
-        <span className="card-tag"><FileText size={16} /></span>
-        <span className="card-title">{t('notes.title', 'Notes')}</span>
-        <span className="card-subtitle">scratch pad</span>
+        <h2 className="card-title">{t('notes.title')}</h2>
+        <span className="card-subtitle">{t('notes.count', { count: notes.length })}</span>
         <div className="card-tools">
-          <button className="tool" onClick={handleAddNote} disabled={loading} title={t('notes.new')}>
-            {loading ? <Loader2 size={13} className={styles.spin} /> : <Plus size={13} />}
-          </button>
+          <button type="button" className="tool" onClick={handleAddNote} disabled={loading} title={t('notes.newNote')} aria-label={t('notes.newNote')}><Plus size={18} /></button>
         </div>
       </div>
 
       {(notes.length > 0 || query) && (
-        <div className={styles.search}>
-          <Search size={14} />
+        <div className={`field-box ${styles.search}`}>
+          <Search size={18} aria-hidden />
           <input
             ref={searchRef}
             value={query}
@@ -97,8 +104,8 @@ export default function Notes() {
             enterKeyHint="search"
           />
           {query && (
-            <button className={styles.searchClear} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label={t('common.clear')}>
-              <X size={14} />
+            <button type="button" className={styles.searchClear} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label={t('common.clear')}>
+              <X size={18} />
             </button>
           )}
         </div>
@@ -131,14 +138,19 @@ export default function Notes() {
           />
         ))}
 
+        {loading && notes.length === 0 && <div className={styles.status}><EmptyState>{t('common.loading')}</EmptyState></div>}
         {error && !loading && (
-          <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: refetch }}>{error}</EmptyState>
+          <div className={styles.status}><EmptyState tone="error" action={{ label: t('ui.retry'), onClick: refetch }}>{error}</EmptyState></div>
         )}
-        {visibleNotes.length === 0 && !loading && !error && (words.length > 0
-          ? <EmptyState>{t('notes.noResults')}</EmptyState>
-          : <EmptyState action={{ label: t('notes.createFirst'), onClick: handleAddNote }}>{t('notes.empty')}</EmptyState>
+        {visibleNotes.length === 0 && !loading && !error && (
+          <div className={styles.status}>
+            {words.length > 0
+              ? <EmptyState>{t('notes.noResults')}</EmptyState>
+              : <EmptyState action={{ label: t('notes.createFirst'), onClick: handleAddNote }}>{t('notes.empty')}</EmptyState>}
+          </div>
         )}
       </div>
     </div>
+    </>
   )
 }

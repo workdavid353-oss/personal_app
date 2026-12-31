@@ -40,12 +40,9 @@ export function ListModal({ list, onSave, onDelete, onClose }: Props) {
           <button key={c} type="button" className={styles.swatch} style={{ background: listColor(c) }} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} />
         ))}
       </div>
-      <div className={styles.modalActions}>
-        {list ? <button type="button" className={styles.dangerBtn} onClick={remove}>{t('common.delete')}</button> : <span />}
-        <div className={styles.actionPair}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className={styles.submitBtn} disabled={!name.trim() || busy}>{t('common.save')}</button>
-        </div>
+      <div className={styles.formActions}>
+        {list && <button type="button" className={styles.dangerBtn} onClick={remove}>{t('common.delete')}</button>}
+        <button type="submit" className={styles.submitBtn} disabled={!name.trim() || busy}>{t('common.save')}</button>
       </div>
     </Modal>
   )

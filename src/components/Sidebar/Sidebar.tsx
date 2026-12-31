@@ -1,13 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Globe, KeyRound, Lock, LockOpen, LogOut, Menu, Pencil, Plus, Search, Trash2, User, X,
+  ArrowDown, ArrowUp, Bell, ChevronDown, ChevronLeft, Coins, Eye, EyeOff, Globe, KeyRound, Languages, LayoutGrid, Lock, LockOpen, LogOut, Menu, Pencil, Plus, Search, Settings, Trash2, User, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useLang } from '../../context/LangContext'
+import { useWidgetSettings } from '../../context/WidgetSettingsContext'
 import { useMasterPassword } from '../../context/MasterPasswordContext'
 import { encryptPassword, decryptPassword, isEncrypted } from '../../lib/crypto'
 import { confirmDialog } from '../ui/confirm'
 import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
+import { useNow } from '../../lib/useNow'
+import { useTab } from '../../lib/useTab'
+import { loadPush } from '../../lib/push'
+import { ThemeMenu } from '../ThemeMenu'
 import { useLinks } from './useLinks'
 import type { LinkGroup, LinkRow } from './useLinks'
 import { hostOf, normalizeUrl } from './url'
@@ -22,28 +29,36 @@ const GROUP_PALETTE = [
 ]
 const groupColor = (id: number) => GROUP_PALETTE[Math.abs(id) % GROUP_PALETTE.length]
 
+// On a computer categories start closed and the open ones are remembered. On a phone they start open.
 const OPEN_KEY = 'links-open-groups'
-function loadOpenGroups(): Set<number> {
-  try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]')) } catch { return new Set() }
+const CLOSED_KEY = 'links-closed-groups-phone'
+function loadIds(key: string): Set<number> {
+  try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]')) } catch { return new Set() }
 }
 
 function Favicon({ url }: { url: string }) {
   const host = hostOf(url)
   const [failed, setFailed] = useState(false)
-  if (!host || failed) return <Globe size={16} className={styles.favicon} />
+  if (!host || failed) return <Globe size={20} className={styles.favicon} />
   return <img src={`https://icons.duckduckgo.com/ip3/${host}.ico`} alt="" className={styles.favicon} loading="lazy" onError={() => setFailed(true)} />
 }
 
 // ─── Main Sidebar ─────────────────────────────────────────────
 interface SidebarProps {
   onToast: (msg: string) => void
-  /** Phone drawer state; the open button lives in the app's top bar. */
+  /** Phones: the menu is a full screen, opened from the button in a screen's header. */
   mobileOpen: boolean
   onMobileOpenChange: (open: boolean) => void
 }
 
 export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen }: SidebarProps) {
   const { t } = useTranslation()
+  const { lang, toggleLang } = useLang()
+  const { widgets } = useWidgetSettings()
+  const { tabs, tab, go } = useTab()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const now = useNow()
   const { user, signOut } = useAuth()
   const { masterPassword, setMasterPassword } = useMasterPassword()
   const { groups, links, loading, addGroup, patchGroup, removeGroup, moveGroup, addLink, patchLink, removeLink, moveLink } = useLinks(user?.id)
@@ -51,32 +66,39 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [showHidden, setShowHidden] = useState(false)
-  const [openGroups, setOpenGroups] = useState(loadOpenGroups)
+  const [openGroups, setOpenGroups] = useState(() => loadIds(OPEN_KEY))
+  const [closedGroups, setClosedGroups] = useState(() => loadIds(CLOSED_KEY))
+  const [remindersOn, setRemindersOn] = useState<boolean | null>(null)
   const [linkModal, setLinkModal] = useState<{ link: LinkRow | null; groupId: number | null } | null>(null)
   const [groupModal, setGroupModal] = useState<{ group: LinkGroup | null } | null>(null)
   const [unlockFor, setUnlockFor] = useState<{ run: (password: string) => void } | null>(null)
 
-  // Desktop: ☰ folds the sidebar to a narrow strip (only the ☰ button). Remembered across visits.
+  // Desktop: ☰ folds the menu to a narrow strip with the icons of the sections. Remembered across visits.
   const [collapsedPref, setCollapsedPref] = useState(() => localStorage.getItem('sidebar-collapsed') === '1')
   const isMobile = useMediaQuery(MOBILE_QUERY)
   // The phone drawer always shows the full sidebar, even if it was collapsed on desktop.
   const collapsed = collapsedPref && !isMobile
 
-  function handleHamburgerClick() {
-    if (isMobile) { setMobileOpen(false); return }
+  function toggleCollapsed() {
     localStorage.setItem('sidebar-collapsed', collapsedPref ? '0' : '1')
     setCollapsedPref(!collapsedPref)
   }
 
   function setGroupOpen(id: number, open: boolean) {
-    setOpenGroups(prev => {
+    const [setIds, key, include] = isMobile ? [setClosedGroups, CLOSED_KEY, !open] as const : [setOpenGroups, OPEN_KEY, open] as const
+    setIds(prev => {
       const next = new Set(prev)
-      if (open) next.add(id)
+      if (include) next.add(id)
       else next.delete(id)
-      localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
+      localStorage.setItem(key, JSON.stringify([...next]))
       return next
     })
   }
+
+  // The reminders row says whether this device gets them.
+  useEffect(() => {
+    if (mobileOpen) loadPush().then(p => setRemindersOn(!!p)).catch(() => setRemindersOn(null))
+  }, [mobileOpen])
 
   // Drawer: Escape closes it, unless it is meant for an open menu or dialog.
   useEffect(() => {
@@ -175,64 +197,102 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
   }).filter(s => !q || s.links.length > 0)
 
   const userName = user?.email?.split('@')[0] ?? ''
+  const locale = lang === 'he' ? 'he-IL' : 'en-US'
+  const widgetCount = Object.values(widgets).filter(Boolean).length
+  const hasPasswords = links.some(l => l.password)
+  const goldItems = !widgets.bankRates   // otherwise it is opened from the gold card
+
+  const lockBtn = hasPasswords && (
+    <button
+      type="button"
+      className={styles.iconBtn}
+      data-on={!!masterPassword || undefined}
+      onClick={() => masterPassword ? setMasterPassword(null) : setUnlockFor({ run: () => {} })}
+      title={t(masterPassword ? 'sidebar.lockPasswords' : 'sidebar.unlockTitle')}
+      aria-label={t(masterPassword ? 'sidebar.lockPasswords' : 'sidebar.unlockTitle')}
+    >
+      {masterPassword ? <LockOpen size={18} /> : <Lock size={18} />}
+    </button>
+  )
+  const addLinkBtn = (
+    <button type="button" className={`${styles.iconBtn} ${styles.addBtn}`} onClick={() => setLinkModal({ link: null, groupId: null })} disabled={loading} title={t('sidebar.addLink')} aria-label={t('sidebar.addLink')}>
+      <Plus size={20} />
+    </button>
+  )
 
   return (
     <>
-      {mobileOpen && <div className={styles.backdrop} onClick={() => setMobileOpen(false)} />}
-
       <nav
         id="app-sidebar"
         className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${mobileOpen ? styles.mobileOpen : ''}`}
-        aria-label={t('sidebar.title')}
+        aria-label={t('nav.menu')}
         aria-hidden={isMobile && !mobileOpen ? true : undefined}
         inert={isMobile && !mobileOpen ? true : undefined}
       >
-        <div className={styles.sidebarHeader}>
-          <button
-            className={styles.hamburger}
-            onClick={handleHamburgerClick}
-            title={t(collapsed ? 'sidebar.expand' : 'sidebar.collapse')}
-            aria-label={t(collapsed ? 'sidebar.expand' : 'sidebar.collapse')}
-            aria-expanded={!collapsed}
-          >
-            {isMobile ? <X size={18} /> : <Menu size={16} />}
-          </button>
-          {!collapsed && (
-            <>
-              <span className={styles.sidebarTitle}>{t('sidebar.title')}</span>
-              {links.some(l => l.password) && (
-                <button
-                  className={`${styles.editToggle} ${masterPassword ? styles.unlocked : ''}`}
-                  onClick={() => masterPassword ? setMasterPassword(null) : setUnlockFor({ run: () => {} })}
-                  title={t(masterPassword ? 'sidebar.lockPasswords' : 'sidebar.unlockTitle')}
-                  aria-label={t(masterPassword ? 'sidebar.lockPasswords' : 'sidebar.unlockTitle')}
-                >
-                  {masterPassword ? <LockOpen size={14} /> : <Lock size={14} />}
+        {isMobile ? (
+          <div className={styles.phoneHead}>
+            <div>
+              <h1>{t('sidebar.title')}</h1>
+              {!loading && <div>{t('sidebar.summary', { links: links.length, groups: groups.length })}</div>}
+            </div>
+            <button type="button" className="icon-btn" onClick={() => setMobileOpen(false)} aria-label={t('common.close')}><X size={20} /></button>
+          </div>
+        ) : (
+          <>
+            <div className={styles.dayHead}>
+              {!collapsed && (
+                <div>
+                  <h1>{now.toLocaleDateString(locale, { weekday: 'long' })}</h1>
+                  <div>{now.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}</div>
+                </div>
+              )}
+              <button type="button" className={styles.iconBtn} onClick={toggleCollapsed} title={t(collapsed ? 'nav.unfoldMenu' : 'nav.foldMenu')} aria-label={t(collapsed ? 'nav.unfoldMenu' : 'nav.foldMenu')} aria-expanded={!collapsed}>
+                <Menu size={18} />
+              </button>
+            </div>
+            <div className={styles.sections}>
+              {tabs.map(({ key, icon: Icon }) => {
+                const current = pathname === '/' && tab === key
+                return (
+                  <button key={key} type="button" className={styles.section} aria-current={current ? 'true' : undefined} onClick={() => go(key)} title={collapsed ? t(`nav.${key}`) : undefined} aria-label={t(`nav.${key}`)}>
+                    <Icon size={20} aria-hidden />{!collapsed && t(`nav.${key}`)}
+                  </button>
+                )
+              })}
+              {goldItems && (
+                <button type="button" className={styles.section} aria-current={pathname === '/gold-items' ? 'page' : undefined} onClick={() => navigate('/gold-items')} title={collapsed ? t('gold.seeDeals') : undefined} aria-label={t('gold.seeDeals')}>
+                  <Coins size={20} aria-hidden />{!collapsed && t('gold.seeDeals')}
                 </button>
               )}
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
 
         {!collapsed && (
-          <>
-            <div className={styles.sidebarSearch}>
-              <Search size={14} color="var(--ink-4)" />
-              <input
-                ref={searchRef}
-                placeholder={t('sidebar.search')}
-                aria-label={t('sidebar.search')}
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-              />
-              {query
-                ? <button className={styles.clearSearch} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label={t('common.clear')}><X size={14} /></button>
-                : <span className={styles.sidebarKbd}>⌘K</span>}
+          <div className={styles.scroll}>
+            {!isMobile && (
+              <div className={styles.linksHead}>
+                <h2>{t('sidebar.title')}</h2>
+                {lockBtn}
+                {addLinkBtn}
+              </div>
+            )}
+            <div className={styles.searchRow}>
+              <div className={`field-box ${styles.search}`}>
+                <Search size={18} aria-hidden />
+                <input
+                  ref={searchRef}
+                  placeholder={t('sidebar.search')}
+                  aria-label={t('sidebar.search')}
+                  title="Ctrl K"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                />
+                {query && <button type="button" className={styles.clearSearch} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label={t('common.clear')}><X size={16} /></button>}
+              </div>
+              {isMobile && lockBtn}
+              {isMobile && addLinkBtn}
             </div>
-
-            <button className={styles.addBtn} onClick={() => setLinkModal({ link: null, groupId: null })} disabled={loading}>
-              <Plus size={16} /> {t('sidebar.addLink')}
-            </button>
 
             <div className={styles.groupsList}>
               {loading && <div className={styles.loading}>{t('common.loading')}</div>}
@@ -254,15 +314,15 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
               )}
 
               {sections.map(({ group, links: rows }, gi) => {
-                const isOpen = !!q || openGroups.has(group.id)
+                const isOpen = !!q || (isMobile ? !closedGroups.has(group.id) : openGroups.has(group.id))
                 const prevGroup = sections[gi - 1]?.group
                 const nextGroup = sections[gi + 1]?.group
                 return (
                   <section key={group.id} className={`${styles.group} ${group.visible === false ? styles.hiddenRow : ''}`}>
                     <div className={styles.groupHeader}>
                       <button className={styles.groupToggle} onClick={() => setGroupOpen(group.id, !isOpen)} aria-expanded={isOpen} disabled={!!q}>
-                        <ChevronDown size={14} className={`${styles.groupChevron} ${isOpen ? '' : styles.groupChevronCollapsed}`} />
-                        <span className={styles.groupDot} style={{ '--accent': groupColor(group.id) } as React.CSSProperties} />
+                        <ChevronDown size={16} className={`${styles.groupChevron} ${isOpen ? '' : styles.groupChevronCollapsed}`} />
+                        <i className="swatch-dot" style={{ background: groupColor(group.id) }} />
                         <span className={styles.groupName}>{group.group_name}</span>
                         {group.visible === false && <EyeOff size={13} aria-label={t('common.hidden')} />}
                         <span className={styles.groupCount}>{rows.length}</span>
@@ -295,16 +355,17 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
                               onClick={() => setMobileOpen(false)}
                             >
                               <Favicon key={link.link} url={link.link} />
-                              <span className={styles.linkName}>{link.link_name}</span>
+                              <span className={styles.linkName} dir="auto">{link.link_name}</span>
                               {link.visible === false && <EyeOff size={13} aria-label={t('common.hidden')} />}
                             </a>
+                            <span className={styles.rowTools}>
                             {link.username && (
                               <button
                                 className={styles.rowBtn}
                                 onClick={() => { void copy(link.username!, t('sidebar.usernameCopied', { name: link.link_name })) }}
                                 title={t('sidebar.copyUsername', { name: link.username })}
                                 aria-label={t('sidebar.copyUsername', { name: link.username })}
-                              ><User size={14} /></button>
+                              ><User size={16} /></button>
                             )}
                             {link.password && (
                               <button
@@ -312,7 +373,7 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
                                 onClick={() => { void copyPassword(link) }}
                                 title={t('sidebar.copyPassword')}
                                 aria-label={t('sidebar.copyPassword')}
-                              ><KeyRound size={14} /></button>
+                              ><KeyRound size={16} /></button>
                             )}
                             <RowMenu
                               label={t('sidebar.optionsFor', { name: link.link_name })}
@@ -326,11 +387,12 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
                                 { label: t('common.delete'), icon: <Trash2 size={15} />, danger: true, onSelect: () => { void deleteLink(link) } },
                               ]}
                             />
+                            </span>
                           </div>
                         ))}
                         {rows.length === 0 && (
                           <button className={styles.quietBtn} onClick={() => setLinkModal({ link: null, groupId: group.id })}>
-                            <Plus size={14} /> {t('sidebar.addLinkHere')}
+                            <Plus size={16} /> {t('sidebar.addLinkHere')}
                           </button>
                         )}
                       </div>
@@ -341,30 +403,67 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
 
               {!loading && !q && (
                 <button className={styles.quietBtn} onClick={() => setGroupModal({ group: null })}>
-                  <Plus size={14} /> {t('sidebar.addCategory')}
+                  <Plus size={16} /> {t('sidebar.addCategory')}
                 </button>
               )}
               {!loading && hiddenCount > 0 && (
                 <button className={styles.quietBtn} onClick={() => setShowHidden(x => !x)}>
-                  {showHidden ? <EyeOff size={14} /> : <Eye size={14} />}
+                  {showHidden ? <EyeOff size={16} /> : <Eye size={16} />}
                   {showHidden ? t('sidebar.hideHidden') : t('sidebar.showHidden', { count: hiddenCount })}
                 </button>
               )}
             </div>
 
-            {user && (
-              <div className={styles.sidebarFoot}>
-                <div className={styles.sidebarAvatar}>{user.email?.charAt(0).toUpperCase() ?? 'U'}</div>
-                <div className={styles.sidebarUser}>
-                  <div className={styles.sidebarUserName}>{userName}</div>
-                  <div className={styles.sidebarUserEmail}>{user.email}</div>
+            {isMobile && (
+              <section className={styles.settings}>
+                <h2 className={styles.settingsTitle}>{t('settings.title')}</h2>
+                <div className={styles.rows}>
+                  <button type="button" className={styles.settingRow} onClick={toggleLang}>
+                    <Languages size={20} aria-hidden /><span>{t('settings.language')}</span><small>{t(lang === 'he' ? 'settings.hebrew' : 'settings.english')}</small>
+                  </button>
+                  <ThemeMenu className={styles.settingRow}>
+                    {(icon, current) => <>{icon}<span>{t('settings.appearance')}</span><small>{current}</small></>}
+                  </ThemeMenu>
+                  <button type="button" className={styles.settingRow} onClick={() => navigate('/settings#reminders')}>
+                    <Bell size={20} aria-hidden /><span>{t('reminders.title')}</span>{remindersOn !== null && <small>{t(remindersOn ? 'settings.on' : 'settings.off')}</small>}<ChevronLeft size={18} aria-hidden />
+                  </button>
+                  <button type="button" className={styles.settingRow} onClick={() => navigate('/settings#widgets')}>
+                    <LayoutGrid size={20} aria-hidden /><span>{t('settings.whatOnToday')}</span><small>{widgetCount}</small><ChevronLeft size={18} aria-hidden />
+                  </button>
+                  {goldItems && (
+                    <button type="button" className={styles.settingRow} onClick={() => navigate('/gold-items')}>
+                      <Coins size={20} aria-hidden /><span>{t('gold.seeDeals')}</span><ChevronLeft size={18} aria-hidden />
+                    </button>
+                  )}
+                  {user && (
+                    <button type="button" className={styles.settingRow} onClick={signOut}>
+                      <LogOut size={20} aria-hidden /><span>{t('app.logout')}</span><small dir="ltr">{user.email}</small>
+                    </button>
+                  )}
                 </div>
-                <button className={styles.editToggle} onClick={signOut} title={t('app.logout')} aria-label={t('app.logout')}>
-                  <LogOut size={13} />
-                </button>
-              </div>
+              </section>
             )}
-          </>
+          </div>
+        )}
+
+        {!isMobile && (
+          <div className={styles.foot}>
+            <div className={styles.footTools}>
+              <button type="button" className={`${styles.iconBtn} ${styles.lang}`} onClick={toggleLang} title={lang === 'he' ? 'Switch to English' : 'מעבר לעברית'} aria-label={lang === 'he' ? 'Switch to English' : 'מעבר לעברית'}>
+                {lang === 'he' ? 'EN' : 'עב'}
+              </button>
+              <ThemeMenu className={styles.iconBtn} />
+              <button type="button" className={styles.iconBtn} data-on={pathname === '/settings' || undefined} onClick={() => navigate('/settings')} title={t('settings.title')} aria-label={t('settings.title')}>
+                <Settings size={20} />
+              </button>
+              {user && (
+                <button type="button" className={styles.iconBtn} onClick={signOut} title={`${t('app.logout')} (${userName})`} aria-label={t('app.logout')}>
+                  <LogOut size={20} />
+                </button>
+              )}
+            </div>
+            {!collapsed && user && <div className={styles.account} dir="ltr" title={user.email}>{user.email}</div>}
+          </div>
         )}
       </nav>
 

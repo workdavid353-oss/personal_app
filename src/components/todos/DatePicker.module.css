@@ -1,120 +1,20 @@
-.trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--hair);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  text-align: start;
-}
-.trigger:hover { border-color: var(--ink-4); }
-.triggerIcon { color: var(--ink-3); flex-shrink: 0; }
-.triggerValue { flex: 1; color: var(--ink); }
-.triggerPlaceholder { flex: 1; color: var(--ink-4); }
-.clearBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  color: var(--ink-3);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.clearBtn:hover { background: var(--surface-2); color: var(--down); }
+/* Sits in a row of choices and looks like one of them. */
+.wrap { display: inline-flex; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+.wrap[data-selected="true"] { background: var(--brand-soft); color: var(--brand); }
+.trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius); font-weight: 500; }
+.wrap[data-selected="true"] .trigger { padding-inline-end: 6px; }
+.clearBtn { display: flex; align-items: center; justify-content: center; width: 40px; min-height: 44px; border-radius: var(--radius); }
 
-.panel {
-  z-index: 1000;
-  padding: 10px;
-  background: var(--surface);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-md);
-}
-
-.panelHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.monthLabel {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0;
-  color: var(--ink-2);
-}
-.navBtn {
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  background: transparent;
-  border: none;
-  color: var(--ink-3);
-  cursor: pointer;
-}
+.panel { z-index: 1000; padding: 12px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-md), 0 0 0 1px var(--hair); }
+.panelHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.monthLabel { font-size: 16px; font-weight: 600; }
+.navBtn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-sm); color: var(--ink-3); }
 .navBtn:hover { background: var(--surface-2); color: var(--ink); }
-
-.weekRow {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  margin-bottom: 2px;
-}
-.weekday {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--ink-4);
-  padding: 2px 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-}
-.day {
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  border: none;
-  color: var(--ink-2);
-  font-size: 13px;
-  cursor: pointer;
-}
+.weekRow, .grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.weekday { padding: 4px 0; text-align: center; font-size: 13px; color: var(--ink-3); }
+.day { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: var(--radius-sm); font-size: 15px; }
 .day:hover { background: var(--surface-2); }
-.day[data-in-month="false"] { color: var(--ink-4); opacity: 0.55; }
-.day[data-today="true"] { box-shadow: inset 0 0 0 1px var(--brand); color: var(--ink); }
-.day[data-selected="true"] {
-  background: var(--brand);
-  color: var(--brand-on);
-}
-.day[data-selected="true"]:hover { background: var(--brand); }
-
-.todayBtn {
-  width: 100%;
-  margin-top: 8px;
-  padding: 6px 0;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--hair);
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0;
-  cursor: pointer;
-}
-.todayBtn:hover { background: var(--brand-soft); color: var(--ink); }
+.day[data-in-month="false"] { color: var(--ink-4); opacity: 0.7; }
+.day[data-today="true"] { box-shadow: inset 0 0 0 1px var(--brand); }
+.day[data-selected="true"] { background: var(--brand); color: var(--brand-on); }
+.todayBtn { width: 100%; min-height: 40px; margin-top: 8px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 15px; font-weight: 500; }

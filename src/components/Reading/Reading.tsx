@@ -1,15 +1,25 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { X } from 'lucide-react'
 import WikiWidget from '../WikiWidget/WikiWidget'
 import SpanishReader from '../SpanishReader/SpanishReader'
-import styles from './Reading.module.css'
+import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
+import { ScreenHeader } from '../ui/ScreenHeader'
 
 type Tab = 'wiki' | 'spanish'
 const TAB_KEY = 'reading-tab'
 
+interface Props {
+  /** False while another screen is open on a phone: stops reading aloud. */
+  visible: boolean
+  /** Phones: back to the news. Missing when reading is the only news widget. */
+  onClose?: () => void
+}
+
 /** One widget with two tabs: a random Wikipedia article and the Spanish reader. */
-export default function Reading() {
+export default function Reading({ visible, onClose }: Props) {
   const { t } = useTranslation()
+  const isMobile = useMediaQuery(MOBILE_QUERY)
   const [tab, setTab] = useState<Tab>(() => localStorage.getItem(TAB_KEY) === 'spanish' ? 'spanish' : 'wiki')
   // A tab loads when first opened, then stays, so switching back keeps the same article.
   const [opened, setOpened] = useState<Tab[]>([tab])
@@ -21,9 +31,9 @@ export default function Reading() {
   }
 
   const tabs = (
-    <div className={styles.tabs}>
-      {(['wiki', 'spanish'] as const).map(key => (
-        <button key={key} type="button" className={styles.tab} aria-pressed={tab === key} onClick={() => select(key)}>
+    <div className="chips" style={isMobile ? undefined : { marginBottom: 14 }}>
+      {(['spanish', 'wiki'] as const).map(key => (
+        <button key={key} type="button" className="chip" aria-pressed={tab === key} onClick={() => select(key)}>
           {t('reading.' + key)}
         </button>
       ))}
@@ -32,8 +42,13 @@ export default function Reading() {
 
   return (
     <>
+      {isMobile && (
+        <ScreenHeader title={t('reading.title')} sub={t('reading.' + tab)}>
+          {onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label={t('common.close')}><X size={20} /></button>}
+        </ScreenHeader>
+      )}
       {opened.includes('wiki') && <div hidden={tab !== 'wiki'}><WikiWidget tabs={tabs} /></div>}
-      {opened.includes('spanish') && <div hidden={tab !== 'spanish'}><SpanishReader tabs={tabs} active={tab === 'spanish'} /></div>}
+      {opened.includes('spanish') && <div hidden={tab !== 'spanish'}><SpanishReader tabs={tabs} active={visible && tab === 'spanish'} /></div>}
     </>
   )
 }

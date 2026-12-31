@@ -1,8 +1,9 @@
+// First, so the styles of a component can override the shared ones.
+import './index.css'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './i18n/index'
-import './index.css'
 import { reloadForNewVersion } from './components/ui/ErrorBoundary'
 
 // A lazy page/widget file is gone because a new version was deployed while this tab was open:

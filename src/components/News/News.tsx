@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Newspaper } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import styles from './News.module.css'
 import { friendlyError } from '../../lib/errors'
+import { timeAgo } from '../../lib/format'
+import { EmptyState } from '../ui/EmptyState'
 
 interface NewsItem {
   id: number
@@ -15,20 +18,8 @@ interface NewsItem {
   published_at: string
 }
 
-function timeAgo(dateStr: string, t: (key: string, opts?: any) => string): string {
-  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000 / 60)
-  if (diff < 1) return t('news.now')
-  if (diff < 60) return t('news.minutesAgo', { n: diff })
-  if (diff < 1440) return t('news.hoursAgo', { n: Math.floor(diff / 60) })
-  return t('news.daysAgo', { n: Math.floor(diff / 1440) })
-}
-
-function channelInitial(title: string | null, channel: string): string {
-  const name = title || channel
-  return name.charAt(0).toUpperCase()
-}
-
-export default function News() {
+/** `chips` = the switch between the news screens, on phones. */
+export default function News({ chips }: { chips?: ReactNode }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<NewsItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -57,7 +48,7 @@ export default function News() {
       .order('published_at', { ascending: false })
       .limit(100)
     if (error) setError(friendlyError(error, 'errors.loadFailed'))
-    else setItems(data ?? [])
+    else { setError(null); setItems(data ?? []) }
     setLoading(false)
   }
 
@@ -67,96 +58,55 @@ export default function News() {
 
   const visible = filterChannel ? items.filter(i => i.channel === filterChannel) : items
 
-  return (
-    <div className="card card-accent">
-      <div className="card-head">
-        <span className="card-tag"><Newspaper size={16} /></span>
-        <span className="card-title">{t('news.title', 'News')}</span>
-        <span className="card-subtitle">Telegram</span>
-        <div className="card-tools">
-          <button className={`tool ${loading ? styles.spin : ''}`} onClick={fetchNews} title={t('news.refresh')}>
-            <RefreshCw size={13} />
-          </button>
-        </div>
-      </div>
+  const refreshBtn = (className: string) => (
+    <button type="button" className={className} onClick={fetchNews} disabled={loading} title={t('news.refresh')} aria-label={t('news.refresh')}>
+      <RefreshCw size={16} className={loading ? 'spin' : ''} />
+    </button>
+  )
 
-      {/* Channel filter */}
+  return (
+    <div className="card bare">
+      <div className="card-head">
+        <h2 className="card-title">{t('news.title')}</h2>
+        <div className="card-tools">{refreshBtn('tool')}</div>
+      </div>
+      {chips && <div className="news-bar">{chips}{refreshBtn('chip')}</div>}
+
       {channels.length > 1 && (
-        <div className={styles.channelFilter}>
-          <button
-            className={`${styles.channelBtn} ${!filterChannel ? styles.activeChannel : ''}`}
-            onClick={() => setFilterChannel(null)}
-          >
-            {t('news.all')}
-          </button>
+        <div className={`chips ${styles.channels}`}>
+          <button type="button" className="chip" aria-pressed={!filterChannel} onClick={() => setFilterChannel(null)}>{t('news.all')}</button>
           {channels.map(([ch, title]) => (
-            <button
-              key={ch}
-              className={`${styles.channelBtn} ${filterChannel === ch ? styles.activeChannel : ''}`}
-              onClick={() => setFilterChannel(filterChannel === ch ? null : ch)}
-            >
-              {title}
-            </button>
+            <button key={ch} type="button" className="chip" aria-pressed={filterChannel === ch} onClick={() => setFilterChannel(filterChannel === ch ? null : ch)}>{title}</button>
           ))}
         </div>
       )}
 
-      {/* List */}
       <div className={styles.list}>
-        {loading && <div className={styles.empty}>{t('common.loading')}</div>}
-        {error && <div className={styles.errorMsg}>{error}</div>}
-        {!loading && !error && visible.length === 0 && (
-          <div className={styles.empty}>
-            {t('news.noNews')}<br />
-            <span className={styles.emptyHint}>{t('news.runScript')}</span>
-          </div>
+        {error && <div className={styles.item}><EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchNews }}>{error}</EmptyState></div>}
+        {!error && visible.length === 0 && (
+          <div className={styles.item}><EmptyState>{loading ? t('common.loading') : <>{t('news.noNews')}<br />{t('news.runScript')}</>}</EmptyState></div>
         )}
 
         {visible.map(item => {
           const isExpanded = expandedId === item.id
           const isLong = (item.text?.length ?? 0) > 160
-
           return (
             <article key={item.id} className={styles.item}>
               {item.image_url && (
-                <img src={item.image_url} alt="" className={styles.image} loading="lazy"
-                  onError={e => { e.currentTarget.style.display = 'none' }} />
+                <img src={item.image_url} alt="" className={styles.image} loading="lazy" onError={e => { e.currentTarget.style.display = 'none' }} />
               )}
-
-              <div className={styles.body}>
-                <div className={styles.channelRow}>
-                  <span className={styles.channelAvatar}>
-                    {channelInitial(item.channel_title, item.channel)}
-                  </span>
-                  <span className={styles.channelName}>
-                    {item.channel_title || item.channel}
-                  </span>
-                  <span className={styles.time}>{timeAgo(item.published_at, t)}</span>
-                </div>
-
-                {item.text && (
-                  <p className={`${styles.text} ${!isExpanded && isLong ? styles.truncated : ''}`}>
-                    {item.text}
-                  </p>
-                )}
-
+              <div className={styles.meta}>
+                <b>{item.channel_title || item.channel}</b>
+                <span>{timeAgo(item.published_at, t)}</span>
+              </div>
+              {item.text && <p className={styles.text} data-short={(!isExpanded && isLong) || undefined} dir="auto">{item.text}</p>}
+              <div className={styles.links}>
                 {isLong && (
-                  <button
-                    className={styles.expandBtn}
-                    onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                  >
-                    {isExpanded ? t('news.readLess') : t('news.readMore')}
+                  <button type="button" aria-expanded={isExpanded} onClick={() => setExpandedId(isExpanded ? null : item.id)}>
+                    {t(isExpanded ? 'news.readLess' : 'news.readMore')}
                   </button>
                 )}
-
-                <a
-                  href={item.telegram_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.link}
-                >
-                  {t('news.openTelegram')}
-                </a>
+                <a href={item.telegram_link} target="_blank" rel="noopener noreferrer">{t('news.openTelegram')}</a>
               </div>
             </article>
           )

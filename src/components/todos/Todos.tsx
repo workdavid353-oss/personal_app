@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckSquare, Plus, Filter, Pencil, Search } from 'lucide-react'
+import { ListFilter, Pencil, Plus, Search } from 'lucide-react'
 import type { Todo } from '../../lib/supabase'
+import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
 import { EmptyState } from '../ui/EmptyState'
+import { MenuButton, ScreenHeader } from '../ui/ScreenHeader'
 import { byDue, byPriority, dayStr, dueGroup, DUE_GROUPS } from './dates'
 import type { DueGroup } from './dates'
 import { useTodos } from './useTodos'
-import { useTodoLists, listColor } from './useTodoLists'
+import { listColor } from './useTodoLists'
 import { TodoItem } from './TodoItem'
 import { TodoForm } from './TodoForm'
 import { ListModal } from './ListModal'
@@ -30,8 +32,8 @@ function move(ids: number[], from: number, to: number) {
 
 export default function Todos() {
   const { t } = useTranslation()
-  const { todos, loading, error, fetchTodos, add, update, toggle, remove, reorder, forgetList } = useTodos()
-  const { lists, createList, updateList, deleteList } = useTodoLists()
+  const { todos, loading, error, fetchTodos, add, update, toggle, remove, reorder, forgetList, lists, createList, updateList, deleteList } = useTodos()
+  const isMobile = useMediaQuery(MOBILE_QUERY)
 
   const [form, setForm] = useState<Todo | 'new' | null>(null)
   const [listModal, setListModal] = useState<'new' | 'edit' | null>(null)
@@ -61,6 +63,8 @@ export default function Todos() {
   const inList = todos.filter(x => !activeList || x.list_id === activeList.id)
   const activeCount = inList.filter(x => !x.completed).length
   const filterCount = [query.trim(), priority, due, tag].filter(Boolean).length
+  // Shown as a mark on the filter button, because these choices are behind it.
+  const changedView = filterCount > 0 || status !== 'active' || sortBy !== 'due'
 
   const q = query.trim().toLowerCase()
   const visible = inList
@@ -159,61 +163,69 @@ export default function Todos() {
   )
 
   const chip = (key: string, label: string, on: boolean, onClick: () => void) => (
-    <button key={key} type="button" className={`${styles.tagFilterBtn} ${on ? styles.activeTag : ''}`} aria-pressed={on}
+    <button key={key} type="button" className="chip" aria-pressed={on}
       // Keeps the phone keyboard open while picking a date in quick add.
       onMouseDown={e => e.preventDefault()} onClick={onClick}>{label}</button>
   )
 
   return (
-    <div className="card card-accent">
+    <>
+      {isMobile && (
+        <ScreenHeader title={t('todos.title')} sub={t('todos.open', { count: activeCount })}>
+          <MenuButton />
+          <button type="button" className="icon-btn icon-btn-main" onClick={() => setForm('new')} aria-label={t('todos.newTask')}><Plus size={24} /></button>
+        </ScreenHeader>
+      )}
+    <div className="card bare">
       <div className="card-head">
-        <span className="card-tag"><CheckSquare size={16} /></span>
-        <span className="card-title">{t('todos.title')}</span>
-        <span className="card-subtitle">{t('todos.left', { n: activeCount })}</span>
+        <h2 className="card-title">{t('todos.title')}</h2>
+        <span className="card-subtitle">{t('todos.open', { count: activeCount })}</span>
         <div className="card-tools">
-          <button className="tool" onClick={() => setForm('new')} title={t('todos.newTask')} aria-label={t('todos.newTask')}><Plus size={14} /></button>
-          <button className={`tool ${styles.filterTool}`} data-on={filterCount > 0 || undefined} onClick={() => setShowFilters(x => !x)} aria-expanded={showFilters} title={t('todos.filter')} aria-label={t('todos.filter')}><Filter size={14} /></button>
+          <button type="button" className={styles.newBtn} onClick={() => setForm('new')} aria-label={t('todos.newTask')}><Plus size={16} />{t('todos.addShort')}</button>
         </div>
       </div>
 
-      <div className={styles.listBar}>
-        {chip('all', t('todos.allLists'), !activeList, () => setListId(null))}
-        {lists.map(l => (
-          <button key={l.id} type="button" className={`${styles.tagFilterBtn} ${activeList?.id === l.id ? styles.activeTag : ''}`} aria-pressed={activeList?.id === l.id} onClick={() => setListId(l.id)}>
-            <i className={styles.listDot} style={{ background: listColor(l.color) }} />{l.name}
-          </button>
-        ))}
-        {activeList && <button type="button" className={styles.tagFilterBtn} onClick={() => setListModal('edit')} title={t('todos.editList')} aria-label={t('todos.editList')}><Pencil size={12} /></button>}
-        <button type="button" className={styles.tagFilterBtn} onClick={() => setListModal('new')} title={t('todos.newList')} aria-label={t('todos.newList')}><Plus size={12} /></button>
+      <div className={styles.bar}>
+        <div className="chips">
+          {chip('all', t('common.all'), !activeList, () => setListId(null))}
+          {lists.map(l => (
+            <button key={l.id} type="button" className="chip" aria-pressed={activeList?.id === l.id} onClick={() => setListId(l.id)}>
+              <i className="swatch-dot" style={{ background: listColor(l.color) }} />{l.name}
+            </button>
+          ))}
+          {activeList && <button type="button" className="chip" onClick={() => setListModal('edit')} title={t('todos.editList')} aria-label={t('todos.editList')}><Pencil size={16} /></button>}
+          <button type="button" className="chip" onClick={() => setListModal('new')} title={t('todos.newList')} aria-label={t('todos.newList')}><Plus size={16} /></button>
+        </div>
+        <button type="button" className={`chip ${styles.filterBtn}`} data-on={changedView || undefined} onClick={() => setShowFilters(x => !x)} aria-expanded={showFilters} title={t('todos.filter')} aria-label={t('todos.filter')}>
+          <ListFilter size={18} />
+        </button>
       </div>
 
       {showFilters && (
         <div className={styles.filterPanel}>
-          <div className={styles.search}>
-            <Search size={14} />
+          <div className="field-box">
+            <Search size={18} aria-hidden />
             <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('todos.search')} aria-label={t('todos.search')} />
           </div>
-          <div className={styles.tagFilter}>{PRIORITIES.map(p => chip(p, t('todos.' + p), priority === p, () => setPriority(priority === p ? null : p)))}</div>
-          <div className={styles.tagFilter}>{DUE_GROUPS.map(g => chip(g, t('todos.group.' + g), due === g, () => setDue(due === g ? null : g)))}</div>
-          {allTags.length > 0 && <div className={styles.tagFilter}>{allTags.map(x => chip(x, x, tag === x, () => setTag(tag === x ? null : x)))}</div>}
+          <div className={styles.filterRow} role="group" aria-label={t('todos.status')}>
+            {(['active', 'completed', 'all'] as const).map(s => chip(s, t(s === 'all' ? 'common.all' : 'todos.' + s), status === s, () => setStatus(s)))}
+          </div>
+          <label className={styles.sort}>
+            <span className={styles.label}>{t('todos.sort')}</span>
+            <select value={sortBy} onChange={e => changeSort(e.target.value as SortBy)}>
+              <option value="due">{t('todos.byDueDate')}</option>
+              <option value="priority">{t('todos.byPriority')}</option>
+              <option value="order">{t('todos.manualOrder')}</option>
+            </select>
+          </label>
+          <div className={styles.filterRow} role="group" aria-label={t('todos.priority')}>{PRIORITIES.map(p => chip(p, t(p === 'medium' ? 'todos.normal' : 'todos.' + p), priority === p, () => setPriority(priority === p ? null : p)))}</div>
+          <div className={styles.filterRow} role="group" aria-label={t('todos.dueDate')}>{DUE_GROUPS.map(g => chip(g, t('todos.group.' + g), due === g, () => setDue(due === g ? null : g)))}</div>
+          {allTags.length > 0 && <div className={styles.filterRow} role="group" aria-label={t('todos.tags')}>{allTags.map(x => chip(x, x, tag === x, () => setTag(tag === x ? null : x)))}</div>}
         </div>
       )}
 
-      <div className={styles.todoTabs}>
-        {(['active', 'completed', 'all'] as const).map(s => (
-          <button key={s} type="button" className={styles.todoTab} data-active={status === s} aria-pressed={status === s} onClick={() => setStatus(s)}>
-            {t(s === 'all' ? 'common.all' : 'todos.' + s)}
-          </button>
-        ))}
-        <select className={styles.sortSelect} value={sortBy} onChange={e => changeSort(e.target.value as SortBy)} aria-label={t('todos.sort')}>
-          <option value="due">{t('todos.byDueDate')}</option>
-          <option value="priority">{t('todos.byPriority')}</option>
-          <option value="order">{t('todos.manualOrder')}</option>
-        </select>
-      </div>
-
-      <div className={styles.todoInput}>
-        <Plus size={14} color="var(--ink-4)" />
+      <div className={`field-box ${styles.quickAdd}`}>
+        <Plus size={18} aria-hidden />
         <input
           placeholder={t('todos.quickAdd')}
           aria-label={t('todos.quickAdd')}
@@ -222,33 +234,37 @@ export default function Todos() {
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) quickAdd() }}
         />
-        {draft.trim() && <button type="button" className={styles.submitBtn} onMouseDown={e => e.preventDefault()} onClick={quickAdd}>{t('common.add')}</button>}
+        {draft.trim() && <button type="button" className={styles.quickSave} onMouseDown={e => e.preventDefault()} onClick={quickAdd}>{t('common.add')}</button>}
       </div>
       {draft.trim() && (
-        <div className={`${styles.tagFilter} ${styles.quickChips}`}>
+        <div className={styles.filterRow}>
           {([['today', 0], ['tomorrow', 1], ['nextWeek', 7]] as const).map(([key, days]) => {
             const day = dayStr(days)
             return chip(key, t('todos.' + key), draftDue === day, () => setDraftDue(draftDue === day ? null : day))
           })}
           <span className={styles.chipGap} />
-          {PRIORITIES.map(p => chip(p, t('todos.' + p), draftPriority === p, () => setDraftPriority(p)))}
+          {PRIORITIES.map(p => chip(p, t(p === 'medium' ? 'todos.normal' : 'todos.' + p), draftPriority === p, () => setDraftPriority(p)))}
         </div>
       )}
 
       <div className={styles.todoList}>
-        {loading && <EmptyState>{t('common.loading')}</EmptyState>}
-        {!loading && error && <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchTodos }}>{error}</EmptyState>}
-        {!loading && !error && visible.length === 0 && (filterCount > 0
-          ? <EmptyState action={{ label: t('todos.clearFilters'), onClick: clearFilters }}>{t('todos.noMatches')}</EmptyState>
-          : <EmptyState>{t(status === 'completed' ? 'todos.noCompleted' : 'todos.noTasks')}</EmptyState>)}
-        {!grouped && visible.map(renderItem)}
+        {loading && <div className={styles.box}><EmptyState>{t('common.loading')}</EmptyState></div>}
+        {!loading && error && <div className={styles.box}><EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchTodos }}>{error}</EmptyState></div>}
+        {!loading && !error && visible.length === 0 && (
+          <div className={styles.box}>
+            {filterCount > 0
+              ? <EmptyState action={{ label: t('todos.clearFilters'), onClick: clearFilters }}>{t('todos.noMatches')}</EmptyState>
+              : <EmptyState>{t(status === 'completed' ? 'todos.noCompleted' : 'todos.noTasks')}</EmptyState>}
+          </div>
+        )}
+        {!grouped && visible.length > 0 && <div className={styles.box}>{visible.map(renderItem)}</div>}
         {grouped && DUE_GROUPS.map(g => {
           const items = visible.filter(x => dueGroup(x.due_date) === g)
           if (!items.length) return null
           return (
-            <section key={g} className={styles.group} aria-label={t('todos.group.' + g)}>
-              <h3 className={styles.groupTitle} data-group={g}>{t('todos.group.' + g)} <span>{items.length}</span></h3>
-              {items.map(renderItem)}
+            <section key={g} aria-label={t('todos.group.' + g)}>
+              <h3 className={styles.groupTitle} data-group={g}>{t('todos.group.' + g)}</h3>
+              <div className={styles.box}>{items.map(renderItem)}</div>
             </section>
           )
         })}
@@ -285,5 +301,6 @@ export default function Todos() {
         />
       )}
     </div>
+    </>
   )
 }

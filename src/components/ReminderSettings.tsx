@@ -58,8 +58,8 @@ export function ReminderSettings() {
   }, [home, prefsLoaded, alertsOn])
 
   return (
-    <div className={styles.section}>
-      <div className={styles.sectionLabel}>{t('reminders.title')}</div>
+    <div className={styles.section} id="reminders">
+      <h2 className={styles.sectionLabel}>{t('reminders.title')}</h2>
       <div className={styles.group}>
         <div className={styles.row}>
           <span className={styles.rowText}>

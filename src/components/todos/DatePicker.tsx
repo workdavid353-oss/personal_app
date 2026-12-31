@@ -10,7 +10,8 @@ interface DatePickerProps {
   placeholder?: string
 }
 
-const PANEL_WIDTH = 240
+const PANEL_WIDTH = 300
+const PANEL_HEIGHT = 400
 
 function toDateStr(d: Date): string {
   const y = d.getFullYear()
@@ -46,7 +47,9 @@ export default function DatePicker({ value, onChange, placeholder }: DatePickerP
     if (!rect) return
     let left = isRtl ? rect.right - PANEL_WIDTH : rect.left
     left = Math.min(Math.max(left, 8), window.innerWidth - PANEL_WIDTH - 8)
-    setCoords({ top: rect.bottom + 6, left })
+    // Above the button when there is no room under it.
+    const top = rect.bottom + 6 + PANEL_HEIGHT > window.innerHeight ? Math.max(8, rect.top - 6 - PANEL_HEIGHT) : rect.bottom + 6
+    setCoords({ top, left })
   }
 
   useLayoutEffect(() => {
@@ -64,12 +67,21 @@ export default function DatePicker({ value, onChange, placeholder }: DatePickerP
       if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return
       setOpen(false)
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()   // closes the calendar, not the form behind it
+      setOpen(false)
+      triggerRef.current?.focus()
+    }
     function handleReposition() { reposition() }
 
+    panelRef.current?.querySelector<HTMLElement>('[data-selected="true"], [data-today="true"]')?.focus()
+    document.addEventListener('keydown', handleKey, true)
     document.addEventListener('mousedown', handlePointerDown)
     window.addEventListener('scroll', handleReposition, true)
     window.addEventListener('resize', handleReposition)
     return () => {
+      document.removeEventListener('keydown', handleKey, true)
       document.removeEventListener('mousedown', handlePointerDown)
       window.removeEventListener('scroll', handleReposition, true)
       window.removeEventListener('resize', handleReposition)
@@ -108,6 +120,7 @@ export default function DatePicker({ value, onChange, placeholder }: DatePickerP
   function selectDay(d: Date) {
     onChange(toDateStr(d))
     setOpen(false)
+    triggerRef.current?.focus()
   }
 
   function shiftMonth(delta: number) {
@@ -116,39 +129,35 @@ export default function DatePicker({ value, onChange, placeholder }: DatePickerP
 
   return (
     <>
-      <button type="button" ref={triggerRef} className={styles.trigger} onClick={() => setOpen(o => !o)}>
-        <CalendarIcon size={14} className={styles.triggerIcon} />
-        <span className={selected ? styles.triggerValue : styles.triggerPlaceholder}>
+      <span className={styles.wrap} data-selected={!!selected}>
+      <button type="button" ref={triggerRef} className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <CalendarIcon size={18} aria-hidden />
+        <span>
           {selected
             ? selected.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
             : (placeholder ?? t('todos.selectDate'))}
         </span>
-        {selected && (
-          <span
-            role="button"
-            tabIndex={0}
-            className={styles.clearBtn}
-            onClick={e => { e.stopPropagation(); onChange('') }}
-            aria-label={t('common.clear')}
-          >
-            <X size={12} />
-          </span>
-        )}
       </button>
+      {selected && (
+        <button type="button" className={styles.clearBtn} onClick={() => onChange('')} aria-label={t('common.clear')}><X size={16} /></button>
+      )}
+      </span>
 
       {open && createPortal(
         <div
           ref={panelRef}
           className={styles.panel}
+          role="dialog"
+          aria-label={t('todos.selectDate')}
           style={{ position: 'fixed', top: coords.top, left: coords.left, width: PANEL_WIDTH }}
         >
           <div className={styles.panelHeader}>
-            <button type="button" className={styles.navBtn} onClick={() => shiftMonth(-1)}>
-              {isRtl ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+            <button type="button" className={styles.navBtn} onClick={() => shiftMonth(-1)} aria-label={new Date(year, month - 1, 1).toLocaleDateString(locale, { month: 'long' })}>
+              {isRtl ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </button>
             <span className={styles.monthLabel}>{monthLabel}</span>
-            <button type="button" className={styles.navBtn} onClick={() => shiftMonth(1)}>
-              {isRtl ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+            <button type="button" className={styles.navBtn} onClick={() => shiftMonth(1)} aria-label={new Date(year, month + 1, 1).toLocaleDateString(locale, { month: 'long' })}>
+              {isRtl ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
             </button>
           </div>
 
@@ -162,6 +171,7 @@ export default function DatePicker({ value, onChange, placeholder }: DatePickerP
                 type="button"
                 key={i}
                 className={styles.day}
+                aria-label={date.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}
                 data-in-month={inMonth}
                 data-today={isSameDay(date, today)}
                 data-selected={isSameDay(date, selected)}

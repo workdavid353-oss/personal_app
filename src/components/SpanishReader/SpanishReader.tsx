@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { RefreshCw, BookOpen, Play, Pause, Square } from 'lucide-react'
+import { Pause, Play, RefreshCw, Square, Volume2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useWidgetSettings } from '../../context/WidgetSettingsContext'
 import i18n from '../../i18n'
 import { useMediaQuery } from '../../lib/useMediaQuery'
+import { EmptyState } from '../ui/EmptyState'
 import styles from './SpanishReader.module.css'
 
 type TransLang  = 'en' | 'he'
@@ -15,11 +17,12 @@ interface Article {
   extract: string
 }
 
-interface TooltipState {
-  text: string | null
-  loading: boolean
-  x: number
-  y: number
+/** The word whose translation is shown under the text. */
+interface Picked {
+  index: number
+  word: string
+  /** null = still loading */
+  translation: string | null
 }
 
 // ── Curated A1-A2 texts ────────────────────────────────────────
@@ -66,6 +69,7 @@ const DIFFICULTY_LABELS: Record<Difficulty, string> = {
 }
 
 export default function SpanishReader({ tabs, active }: { tabs: ReactNode; active: boolean }): ReactElement {
+  const { t } = useTranslation()
   const { widgetPrefs, prefsLoaded, updateWidgetPref } = useWidgetSettings()
 
   // Read saved prefs immediately so initial state is correct on first render
@@ -76,14 +80,14 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
   const [article, setArticle]         = useState<Article | null>(null)
   const [loading, setLoading]         = useState(false)
   const [error, setError]             = useState<string | null>(null)
-  const [tooltip, setTooltip]         = useState<TooltipState | null>(null)
+  const [picked, setPicked]           = useState<Picked | null>(null)
+  const [focusIdx, setFocusIdx]       = useState(0)
   const [audioState, setAudioState]   = useState<AudioState>('idle')
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null)
 
   const cache          = useRef<Map<string, string>>(new Map())
   const hoverTimer     = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isTouch        = useMediaQuery('(hover: none)')
-  const leaveTimer     = useRef<ReturnType<typeof setTimeout> | null>(null)
   const chunksRef      = useRef<string[]>([])
   const offsetsRef     = useRef<number[]>([])
   const prefsApplied   = useRef(saved != null) // true if we got prefs on first render
@@ -97,7 +101,7 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
   }
 
   // Switched to the other tab: don't keep reading aloud in the background.
-  useEffect(() => { if (!active) { stopAudio(); setTooltip(null) } }, [active])
+  useEffect(() => { if (!active) stopAudio() }, [active])
 
   // ── Precompute word offsets; stop audio on new article ────────
 
@@ -117,7 +121,8 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
     setLoading(true)
     setError(null)
     setArticle(null)
-    setTooltip(null)
+    setPicked(null)
+    setFocusIdx(0)
 
     if (difficulty === 'beginner') {
       await new Promise(r => setTimeout(r, 200))
@@ -161,12 +166,11 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
   useEffect(() => {
     return () => {
       if (hoverTimer.current) clearTimeout(hoverTimer.current)
-      if (leaveTimer.current) clearTimeout(leaveTimer.current)
       window.speechSynthesis.cancel()
     }
   }, [])
 
-  useEffect(() => { cache.current.clear(); setTooltip(null) }, [transLang])
+  useEffect(() => { cache.current.clear(); setPicked(null) }, [transLang])
 
   function savePref(d: Difficulty, tl: TransLang) {
     updateWidgetPref('spanishReader', { difficulty: d, transLang: tl })
@@ -216,53 +220,58 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
 
   // ── Translation ───────────────────────────────────────────────
 
-  async function translateWord(clean: string, x: number, y: number) {
-    const key = `${transLang}:${clean}`
-    if (cache.current.has(key)) {
-      setTooltip({ text: cache.current.get(key)!, loading: false, x, y })
-      return
-    }
-    setTooltip({ text: null, loading: true, x, y })
+  async function translateWord(index: number, word: string) {
+    const key = `${transLang}:${word}`
+    const known = cache.current.get(key)
+    setPicked({ index, word, translation: known ?? null })
+    if (known) return
+    let translation = '–'
     try {
       const res = await fetch(
-        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=es|${transLang}`
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=es|${transLang}`
       )
       const data = await res.json() as { responseData: { translatedText: string } }
-      const translation = data.responseData.translatedText
+      translation = data.responseData.translatedText
       cache.current.set(key, translation)
-      setTooltip(prev => prev ? { ...prev, text: translation, loading: false } : null)
-    } catch {
-      setTooltip(prev => prev ? { ...prev, text: '—', loading: false } : null)
-    }
+    } catch { /* shows a dash */ }
+    // Another word may have been picked meanwhile.
+    setPicked(prev => prev?.index === index && prev.word === word ? { ...prev, translation } : prev)
   }
 
-  function handleWordEnter(word: string, e: React.MouseEvent<HTMLSpanElement>) {
-    if (leaveTimer.current) { clearTimeout(leaveTimer.current); leaveTimer.current = null }
-    const clean = cleanWord(word)
-    if (!clean || clean.length < 2) return
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    const x = rect.left + rect.width / 2
-    const y = rect.top
+  function pick(index: number, chunk: string) {
+    const word = cleanWord(chunk)
+    if (word.length >= 2 && picked?.index !== index) void translateWord(index, word)
+  }
+
+  // Mouse: resting on a word translates it, a click also reads it aloud. Touch: a tap does both.
+  function handleWordEnter(index: number, chunk: string) {
     if (hoverTimer.current) clearTimeout(hoverTimer.current)
-    hoverTimer.current = setTimeout(() => translateWord(clean, x, y), 260)
-  }
-
-  // Touch screens have no hover: a tap both speaks the word and shows its translation.
-  function handleWordTap(word: string, e: React.MouseEvent<HTMLSpanElement>) {
-    speakWord(word)
-    if (!isTouch) return
-    const clean = cleanWord(word)
-    if (!clean || clean.length < 2) return
-    if (hoverTimer.current) { clearTimeout(hoverTimer.current); hoverTimer.current = null }
-    if (leaveTimer.current) clearTimeout(leaveTimer.current)
-    const rect = e.currentTarget.getBoundingClientRect()
-    translateWord(clean, rect.left + rect.width / 2, rect.top)
-    leaveTimer.current = setTimeout(() => setTooltip(null), 4000)
+    hoverTimer.current = setTimeout(() => pick(index, chunk), 260)
   }
 
   function handleWordLeave() {
     if (hoverTimer.current) { clearTimeout(hoverTimer.current); hoverTimer.current = null }
-    leaveTimer.current = setTimeout(() => setTooltip(null), 180)
+  }
+
+  function handleWordClick(index: number, chunk: string) {
+    handleWordLeave()
+    setFocusIdx(index)
+    speakWord(chunk)
+    pick(index, chunk)
+  }
+
+  // One Tab stop for the whole text; the arrows walk between the words.
+  function handleTextKey(e: React.KeyboardEvent<HTMLParagraphElement>) {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    const words = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-word]')]
+    const at = words.indexOf(e.target as HTMLElement)
+    if (at < 0) return
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); words[at].click(); return }
+    const next = step ? words[at + step] : undefined
+    if (!next) return
+    e.preventDefault()
+    setFocusIdx(Number(next.dataset.word))
+    next.focus()
   }
 
   function switchDifficulty(d: Difficulty) {
@@ -279,95 +288,87 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
 
   const chunks = chunksRef.current.length ? chunksRef.current : (article?.extract.split(/(\s+)/) ?? [])
 
+  const choice = (key: string, label: string, on: boolean, onClick: () => void) => (
+    <button key={key} type="button" className={styles.choice} aria-pressed={on} onClick={onClick}><bdi>{label}</bdi></button>
+  )
+
   return (
-    <div className="card card-accent">
+    <div className="card bare">
       <div className="card-head">
-        <span className="card-tag"><BookOpen size={16} /></span>
-        <span className="card-title">{i18n.t('reading.title')}</span>
-        <span className={`card-subtitle ${styles.hoverHint}`}>hover · click to hear</span>
-        <div className="card-tools">
-          {audioState !== 'idle' && (
-            <button className="tool" onClick={stopAudio} title="Stop"><Square size={11} /></button>
-          )}
-          <button
-            className={`tool ${audioState === 'playing' ? styles.playingBtn : ''}`}
-            onClick={togglePlay}
-            disabled={!article || loading}
-            title={audioState === 'playing' ? 'Pause' : audioState === 'paused' ? 'Resume' : 'Read aloud'}
-          >
-            {audioState === 'playing' ? <Pause size={13} /> : <Play size={13} />}
-          </button>
-          <button
-            className={`tool ${styles.langBtn} ${transLang === 'en' ? styles.langBtnActive : ''}`}
-            onClick={() => switchTransLang('en')}
-            title="Translate to English"
-          >EN</button>
-          <button
-            className={`tool ${styles.langBtn} ${transLang === 'he' ? styles.langBtnActive : ''}`}
-            onClick={() => switchTransLang('he')}
-            title="Translate to Hebrew"
-          >HE</button>
-          <button className="tool" onClick={fetchArticle} disabled={loading} title="New article">
-            <RefreshCw size={13} className={loading ? styles.spin : ''} />
-          </button>
-        </div>
+        <h2 className="card-title">{t('reading.title')}</h2>
+        <span className="card-subtitle">{t('reading.spanish')} · <bdi>{DIFFICULTY_LABELS[difficulty]}</bdi></span>
       </div>
 
       {tabs}
 
-      {/* Difficulty selector */}
-      <div className={styles.difficultyRow}>
-        {(['beginner', 'intermediate', 'advanced'] as Difficulty[]).map(d => (
-          <button
-            key={d}
-            className={`${styles.diffBtn} ${difficulty === d ? styles.diffBtnActive : ''} ${styles[`diff_${d}`]}`}
-            onClick={() => switchDifficulty(d)}
-          >
-            {DIFFICULTY_LABELS[d]}
-          </button>
-        ))}
-      </div>
-
-      <div className={styles.body}>
-        {loading && <div className={styles.placeholder}>Loading article...</div>}
-        {error   && <div className={styles.errorMsg}>{error}</div>}
+      <div className={styles.text}>
+        {loading && <EmptyState>{t('common.loading')}</EmptyState>}
+        {error && <EmptyState tone="error" action={{ label: t('ui.retry'), onClick: fetchArticle }}>{error}</EmptyState>}
         {article && !error && (
-          <>
-            <div className={styles.titleRow}>
-              <span className={styles.articleTitle}>{article.title}</span>
-              <span className={`${styles.diffBadge} ${styles[`badge_${difficulty}`]}`}>
-                {DIFFICULTY_LABELS[difficulty]}
-              </span>
-            </div>
-            <p className={styles.paragraph}>
+          <div dir="ltr" lang="es">
+            <h2 className={styles.title}>{article.title}</h2>
+            <p className={styles.paragraph} onKeyDown={handleTextKey}>
               {chunks.map((chunk, i) => {
-                if (/^\s+$/.test(chunk)) return <span key={i}>{chunk}</span>
+                if (/^\s*$/.test(chunk)) return <span key={i}>{chunk}</span>
                 return (
                   <span
                     key={i}
-                    className={`${styles.word} ${speakingIdx === i ? styles.wordSpeaking : ''}`}
-                    onMouseEnter={isTouch ? undefined : e => handleWordEnter(chunk, e)}
+                    data-word={i}
+                    role="button"
+                    tabIndex={focusIdx === i ? 0 : -1}
+                    className={styles.word}
+                    data-picked={picked?.index === i || undefined}
+                    data-speaking={speakingIdx === i || undefined}
+                    onMouseEnter={isTouch ? undefined : () => handleWordEnter(i, chunk)}
                     onMouseLeave={isTouch ? undefined : handleWordLeave}
-                    onClick={e => handleWordTap(chunk, e)}
+                    onClick={() => handleWordClick(i, chunk)}
                   >
                     {chunk}
                   </span>
                 )
               })}
             </p>
-          </>
+          </div>
         )}
       </div>
 
-      {tooltip && (
-        <div
-          className={styles.tooltip}
-          style={{ left: tooltip.x, top: tooltip.y }}
-          dir={transLang === 'he' ? 'rtl' : 'ltr'}
-        >
-          {tooltip.loading ? '...' : tooltip.text}
+      {article && !picked && <p className={styles.hint}>{t('reading.tapWord')}</p>}
+      {picked && (
+        <div className={styles.translation} role="status">
+          <div>
+            <div className={styles.translated} dir={transLang === 'he' ? 'rtl' : 'ltr'}>{picked.translation ?? '…'}</div>
+            <bdi dir="ltr" lang="es">{picked.word}</bdi>
+          </div>
+          <button type="button" onClick={() => speakWord(picked.word)} aria-label={t('reading.hearWord')}><Volume2 size={20} /></button>
         </div>
       )}
+
+      <div className={styles.options}>
+        <h3 className={styles.optionTitle}>{t('reading.level')}</h3>
+        <div className={styles.choices}>
+          {(['beginner', 'intermediate', 'advanced'] as Difficulty[]).map(d => choice(d, DIFFICULTY_LABELS[d], difficulty === d, () => switchDifficulty(d)))}
+        </div>
+        <div className={styles.language}>
+          <span>{t('reading.translateTo')}</span>
+          <div className={styles.choices}>
+            {choice('he', 'עברית', transLang === 'he', () => switchTransLang('he'))}
+            {choice('en', 'English', transLang === 'en', () => switchTransLang('en'))}
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.listen}>
+        <button type="button" className={styles.listenBtn} onClick={togglePlay} disabled={!article || loading}>
+          {audioState === 'playing' ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}
+          {t(audioState === 'playing' ? 'reading.pause' : audioState === 'paused' ? 'reading.resume' : 'reading.listen')}
+        </button>
+        {audioState !== 'idle' && (
+          <button type="button" className={styles.squareBtn} onClick={stopAudio} aria-label={t('reading.stop')} title={t('reading.stop')}><Square size={18} /></button>
+        )}
+        <button type="button" className={styles.squareBtn} onClick={fetchArticle} disabled={loading} aria-label={t('reading.another')} title={t('reading.another')}>
+          <RefreshCw size={20} className={loading ? 'spin' : ''} />
+        </button>
+      </div>
     </div>
   )
 }

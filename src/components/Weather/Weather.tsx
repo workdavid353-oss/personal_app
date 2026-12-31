@@ -1,19 +1,18 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Droplets, Leaf, Lightbulb, MapPin, Moon,
+  ChevronDown, Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Droplets, Leaf, MapPin, Moon,
   Plus, Search, Sun, Sunrise, Sunset, TriangleAlert, Umbrella, Waves, Wind, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useWidgetSettings } from '../../context/WidgetSettingsContext'
-import { useLang } from '../../context/LangContext'
-import { friendlyError } from '../../lib/errors'
-import { toast } from '../ui/toast'
-import { FALLBACK_LOCATION, LocationNotFound, loadFavorites, loadWeather, seaLabelKey, skyOf, storeFavorites, tipFor } from './api'
-import type { Sky, Weather as WeatherData, SavedLocation } from './api'
+import { useMediaQuery, MOBILE_QUERY } from '../../lib/useMediaQuery'
+import { EmptyState } from '../ui/EmptyState'
+import { Num } from '../ui/Num'
+import { ScreenHeader } from '../ui/ScreenHeader'
+import { seaLabelKey, skyOf, splitTip, tipFor } from './api'
+import type { Sky, Weather as WeatherData } from './api'
+import { useWeather } from './useWeather'
 import styles from './Weather.module.css'
-
-const REFRESH_AFTER = 30 * 60_000
 
 const ICONS: Record<Sky, [day: LucideIcon, night: LucideIcon]> = {
   clear: [Sun, Moon], partly: [CloudSun, CloudMoon], cloudy: [Cloud, Cloud], fog: [CloudFog, CloudFog],
@@ -30,119 +29,29 @@ const deg = (n: number) => `${num(n)}°`
 
 export default function Weather() {
   const { t } = useTranslation()
-  const { lang } = useLang()
-  const { widgetPrefs, prefsLoaded } = useWidgetSettings()
-
-  const [data, setData] = useState<WeatherData | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const isMobile = useMediaQuery(MOBILE_QUERY)
+  const { data, name, loading, error, favorites, favorite, geoLoading, show, showHere, updateFavorites, retry } = useWeather()
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
-  const [favorites, setFavorites] = useState<SavedLocation[]>(loadFavorites)
-  const [geoLoading, setGeoLoading] = useState(false)
-
-  // Only the newest request may change the screen (a slow old one must not overwrite it).
-  const lastRequest = useRef(0)
-
-  const show = useCallback(async (place: string, name?: string): Promise<boolean> => {
-    if (!place.trim()) return false
-    const request = ++lastRequest.current
-    setLoading(true)
-    setError(null)
-    try {
-      const next = await loadWeather(place, lang, name)
-      if (request === lastRequest.current) setData(next)
-      return true
-    } catch (e) {
-      if (request !== lastRequest.current) return true
-      setError(e instanceof LocationNotFound ? t('weather.locationNotFound') : friendlyError(e, 'weather.errorLoading'))
-      return false
-    } finally {
-      if (request === lastRequest.current) setLoading(false)
-    }
-  }, [lang, t])
-
-  /** auto = on load: never complain, and never replace a place the user picked meanwhile. */
-  function showHere(auto = false) {
-    if (!navigator.geolocation) {
-      if (!auto) toast(t('weather.noGeolocation'), 'error')
-      return
-    }
-    const requestBefore = lastRequest.current
-    setGeoLoading(true)
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        setGeoLoading(false)
-        if (auto && lastRequest.current !== requestBefore) return
-        void show(`${pos.coords.latitude},${pos.coords.longitude}`)
-      },
-      () => {
-        // Keep showing the current forecast.
-        if (!auto) toast(t('weather.cannotGetLocation'), 'error')
-        setGeoLoading(false)
-      },
-      { timeout: 10_000, maximumAge: 10 * 60_000 },
-    )
-  }
-
-  // ── first load: default location → first favorite → Tel Aviv, then this device's location ──
-  useEffect(() => {
-    if (!prefsLoaded) return
-    const saved = widgetPrefs.weather?.defaultLocation?.trim() || favorites[0]?.name
-    if (saved) {
-      void show(saved).then(ok => { if (!ok) void show(FALLBACK_LOCATION) })
-    } else {
-      void show(FALLBACK_LOCATION)
-      showHere(true)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefsLoaded])
-
-  // ── refresh: when the language changes, and when the app is opened again after a while ──
-  const current = useRef<WeatherData | null>(null)
-  useEffect(() => { current.current = data }, [data])
-  const firstLang = useRef(lang)
-  useEffect(() => {
-    if (firstLang.current === lang) return
-    firstLang.current = lang
-    if (current.current) void show(current.current.query, current.current.name)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang])
-  useEffect(() => {
-    function onVisible() {
-      const w = current.current
-      if (document.visibilityState === 'visible' && w && Date.now() - w.loadedAt > REFRESH_AFTER) void show(w.query, w.name)
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [show])
 
   async function submitSearch(e: React.FormEvent) {
     e.preventDefault()
     if (await show(query)) { setQuery(''); setSearchOpen(false) }
   }
 
-  function updateFavorites(list: SavedLocation[]) {
-    setFavorites(list)
-    storeFavorites(list)
-  }
-
-  const favorite = data && favorites.find(f => f.name === data.query)
-  const name = favorite?.label ?? data?.name
+  const searchBtn = (className: string, size: number) => (
+    <button type="button" className={className} onClick={() => setSearchOpen(x => !x)} title={t('weather.places')} aria-label={t('weather.places')} aria-expanded={searchOpen}>
+      {searchOpen ? <X size={size} /> : <Search size={size} />}
+    </button>
+  )
 
   return (
-    <div className="card card-accent">
+    <>
+      {isMobile && <ScreenHeader title={t('nav.weather')} sub={name}>{searchBtn('icon-btn', 20)}</ScreenHeader>}
+    <div className="card bare">
       <div className="card-head">
-        <span className="card-tag"><CloudSun size={16} /></span>
-        <span className="card-title">{t('widgets.weather')}</span>
-        <div className="card-tools">
-          <button className="tool" onClick={() => showHere()} disabled={geoLoading} title={t('weather.currentLocation')} aria-label={t('weather.currentLocation')}>
-            <MapPin size={14} />
-          </button>
-          <button className="tool" onClick={() => setSearchOpen(x => !x)} title={t('weather.places')} aria-label={t('weather.places')} aria-expanded={searchOpen}>
-            {searchOpen ? <X size={14} /> : <Search size={14} />}
-          </button>
-        </div>
+        <h2 className="card-title">{t('widgets.weather')}</h2>
+        <div className="card-tools">{searchBtn('tool', 16)}</div>
       </div>
 
       <div className={styles.body} aria-busy={loading}>
@@ -151,24 +60,29 @@ export default function Weather() {
             <form className={styles.searchRow} onSubmit={submitSearch}>
               <input className={styles.input} placeholder={t('weather.searchPlaceholder')} aria-label={t('weather.searchPlaceholder')}
                 value={query} onChange={e => setQuery(e.target.value)} enterKeyHint="search" autoFocus />
-              <button type="submit" className={styles.searchBtn} disabled={!query.trim() || loading}>{t('common.search')}</button>
+              <button type="submit" className="btn-soft" disabled={!query.trim() || loading}>{t('common.search')}</button>
             </form>
-            {data && !favorite && (
-              <button className={styles.saveBtn} onClick={() => updateFavorites([...favorites, { name: data.query, label: data.name }])}>
-                <Plus size={14} /> {t('weather.savePlace', { name: data.name })}
+            <div className={styles.panelActions}>
+              <button type="button" className="btn-soft btn-quiet" onClick={() => showHere()} disabled={geoLoading}>
+                <MapPin size={16} aria-hidden /> {t('weather.currentLocation')}
               </button>
-            )}
+              {data && !favorite && (
+                <button type="button" className="btn-soft btn-quiet" onClick={() => updateFavorites([...favorites, { name: data.query, label: data.name }])}>
+                  <Plus size={16} aria-hidden /> {t('weather.savePlace', { name: data.name })}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
         {(favorites.length > 1 || (searchOpen && favorites.length > 0) || (favorites.length === 1 && data && !favorite)) && (
-          <div className={styles.places}>
+          <div className="chips">
             {favorites.map(f => (
-              <span key={f.name} className={styles.place} data-active={favorite === f}>
-                <button className={styles.placeBtn} onClick={() => void show(f.name)}>{f.label}</button>
+              <span key={f.name} className={styles.place}>
+                <button type="button" className="chip" aria-pressed={favorite === f} onClick={() => void show(f.name)}>{f.label}</button>
                 {searchOpen && (
-                  <button className={styles.placeRemove} onClick={() => updateFavorites(favorites.filter(x => x !== f))} aria-label={t('weather.removePlace', { name: f.label })}>
-                    <X size={13} />
+                  <button type="button" className="chip" onClick={() => updateFavorites(favorites.filter(x => x !== f))} aria-label={t('weather.removePlace', { name: f.label })}>
+                    <X size={16} />
                   </button>
                 )}
               </span>
@@ -176,11 +90,12 @@ export default function Weather() {
           </div>
         )}
 
-        {error && <div className={styles.errorMsg} role="alert">{error}</div>}
-        {!data && loading && <div className={styles.empty}>{t('common.loading')}</div>}
-        {data && <Forecast key={data.query} data={data} name={name!} />}
+        {error && <div className={styles.status}><EmptyState tone="error" action={{ label: t('ui.retry'), onClick: retry }}>{error}</EmptyState></div>}
+        {!data && loading && <div className={styles.status}><EmptyState>{t('common.loading')}</EmptyState></div>}
+        {data && <Forecast key={data.query} data={data} name={name} />}
       </div>
     </div>
+    </>
   )
 }
 
@@ -199,89 +114,82 @@ function Forecast({ data, name }: { data: WeatherData; name: string }) {
 
   const details: [LucideIcon, string, string][] = [
     [Umbrella, t('weather.rain'), today.rain === null ? '–' : `${today.rain}%`],
-    [Wind, t('weather.wind'), `${Math.round(current.wind_kph)} ${t('weather.kmh')}`],
     [Wind, t('weather.gusts'), `${Math.round(current.gust_kph)} ${t('weather.kmh')}`],
     [Droplets, t('weather.humidity'), `${current.humidity}%`],
     [Sun, t('weather.uv'), String(Math.round(Math.max(current.uv, ...hours.filter(h => h.time.startsWith(today.date)).map(h => h.uv))))],
     ...(air ? [[Leaf, t('weather.air'), t(`weather.air${Math.min(air, 5)}`)] as [LucideIcon, string, string]] : []),
     [Sunrise, t('weather.sunrise'), data.sunrise],
-    [Sunset, t('weather.sunset'), data.sunset],
   ]
+  const [headline, advice] = splitTip(t(`weather.${tip.key}`, { time: tip.time }))
 
   return (
     <>
-      <div className={styles.hero} data-sky={current.is_day || data.sky === 'rain' || data.sky === 'storm' ? data.sky : 'night'}>
-        <div className={styles.heroTop}>
-          <div className={styles.heroText}>
-            <div className={styles.placeName}>{name}</div>
-            <div className={styles.temp}>{deg(current.temp_c)}</div>
-          </div>
-          <SkyIcon sky={data.sky} day={!!current.is_day} size={72} />
+      <div className={styles.hero}>
+        <div className={styles.heroText}>
+          <div className={`${styles.placeName} phone-hide`}>{name}</div>
+          <Num className={styles.temp}>{deg(current.temp_c)}</Num>
+          <div className={styles.headline}>{headline}</div>
+          <div>{[advice, current.condition.text, t('weather.feelsLike', { temp: num(current.feelslike_c) })].filter(Boolean).join(' · ')}</div>
+          <div>{t('weather.highLow', { max: num(Math.max(today.max, current.temp_c)), min: num(Math.min(today.min, current.temp_c)) })}</div>
         </div>
-        <div className={styles.condition}>{current.condition.text}</div>
-        <div className={styles.heroMeta}>
-          {t('weather.feelsLike', { temp: num(current.feelslike_c) })}
-          {' · '}{t('weather.highLow', { max: num(Math.max(today.max, current.temp_c)), min: num(Math.min(today.min, current.temp_c)) })}
-        </div>
-        <div className={styles.tip}><Lightbulb size={15} aria-hidden /> {t(`weather.${tip.key}`, { time: tip.time })}</div>
+        <SkyIcon sky={data.sky} day={!!current.is_day} size={76} />
       </div>
 
       {data.alerts.map(a => (
         <details key={a.identifier ?? a.headline} className={styles.alert}>
-          <summary><TriangleAlert size={16} aria-hidden /> <span dir="auto">{a.headline || a.event}</span></summary>
+          <summary><TriangleAlert size={20} aria-hidden /> <span dir="auto">{a.headline || a.event}</span><ChevronDown size={18} aria-hidden /></summary>
           <p dir="auto">{a.desc}</p>
         </details>
       ))}
 
-      <h3 className={styles.heading}>{t('weather.next24')}</h3>
       <div className={styles.hours} tabIndex={0} role="group" aria-label={t('weather.next24')}>
         {hours.map((h, i) => (
           <div key={h.time_epoch} className={styles.hour}>
-            <span className={styles.muted}>{i === 0 ? t('weather.now') : h.time.slice(11)}</span>
-            <SkyIcon sky={i === 0 ? data.sky : skyOf(h.condition.code)} day={!!(i === 0 ? current : h).is_day} size={20} />
-            <b>{deg(i === 0 ? current.temp_c : h.temp_c)}</b>
-            <span className={styles.rainPct}>{h.chance_of_rain >= 10 ? `${h.chance_of_rain}%` : ''}</span>
+            <span>{i === 0 ? t('weather.now') : h.time.slice(11)}</span>
+            <SkyIcon sky={i === 0 ? data.sky : skyOf(h.condition.code)} day={!!(i === 0 ? current : h).is_day} size={22} />
+            <Num className={styles.hourTemp}>{deg(i === 0 ? current.temp_c : h.temp_c)}</Num>
+            <Num className={styles.rain} data-low={h.chance_of_rain < 30 || undefined}>{h.chance_of_rain}%</Num>
           </div>
         ))}
       </div>
 
-      {sea && (
-        <div className={styles.sea}>
-          <Waves size={22} aria-hidden />
-          <div>
-            <b>{sea.wave === null ? t('weather.sea') : t(`weather.${seaLabelKey(sea.wave)}`)}</b>
-            <div className={styles.muted}>
-              {sea.wave !== null && <>{t('weather.waves', { height: sea.wave.toFixed(1) })}{' · '}</>}
-              {t('weather.water', { temp: num(sea.temp) })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <h3 className={styles.heading}>{t('weather.nextDays', { count: days.length })}</h3>
-      <div className={styles.week}>
+      <div className={styles.week} role="group" aria-label={t('weather.nextDays', { count: days.length })}>
         {days.map((d, i) => (
           <div key={d.date} className={styles.day}>
             <span className={styles.dayName}>{dayName(d.date, i)}</span>
             <SkyIcon sky={d.sky} size={20} />
-            <span className={styles.rainPct}>{d.rain !== null && d.rain >= 10 ? `${d.rain}%` : ''}</span>
-            <span className={styles.muted}>{deg(d.min)}</span>
+            <Num className={styles.rain} data-low={(d.rain ?? 0) < 30 || undefined}>{d.rain !== null && d.rain >= 5 ? `${d.rain}%` : ''}</Num>
+            <Num className={styles.min}>{deg(d.min)}</Num>
             <span className={styles.bar}>
-              <span style={{ insetInlineStart: `${(d.min - low) / span * 100}%`, width: `${Math.max((d.max - d.min) / span * 100, 6)}%` }} />
+              <span style={{ insetInlineStart: `${Math.min((d.min - low) / span * 100, 94)}%`, width: `${Math.max((d.max - d.min) / span * 100, 6)}%` }} />
             </span>
-            <b>{deg(d.max)}</b>
+            <Num className={styles.max}>{deg(d.max)}</Num>
           </div>
         ))}
       </div>
 
+      <div className={styles.details} data-main>
+        {sea && (
+          <Detail icon={Waves} label={sea.wave === null ? t('weather.sea') : t('weather.wavesLabel')}
+            value={sea.wave === null ? t('weather.water', { temp: num(sea.temp) }) : t('weather.meters', { height: sea.wave.toFixed(1) })}
+            note={sea.wave === null ? undefined : `${t(`weather.${seaLabelKey(sea.wave)}`)} · ${t('weather.water', { temp: num(sea.temp) })}`} />
+        )}
+        <Detail icon={Wind} label={t('weather.wind')} value={`${Math.round(current.wind_kph)} ${t('weather.kmh')}`} />
+        <Detail icon={Sunset} label={t('weather.sunset')} value={data.sunset} />
+      </div>
       <div className={styles.details}>
-        {details.map(([Icon, label, value]) => (
-          <div key={label} className={styles.detail}>
-            <span className={styles.muted}><Icon size={14} aria-hidden /> {label}</span>
-            <b>{value}</b>
-          </div>
-        ))}
+        {details.map(([icon, label, value]) => <Detail key={label} icon={icon} label={label} value={value} />)}
       </div>
     </>
+  )
+}
+
+function Detail({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note?: string }) {
+  return (
+    <div className={styles.detail}>
+      <span className={styles.detailLabel}><Icon size={16} aria-hidden /> {label}</span>
+      <b>{value}</b>
+      {note && <span className={styles.detailNote}>{note}</span>}
+    </div>
   )
 }

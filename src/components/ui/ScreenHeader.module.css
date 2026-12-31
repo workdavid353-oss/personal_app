@@ -1,0 +1,5 @@
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 4px 14px; padding-top: max(24px, env(safe-area-inset-top)); }
+.text { min-width: 0; }
+.title { font-size: 30px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.sub { margin-top: 2px; font-size: 15px; color: var(--ink-3); }
+.buttons { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

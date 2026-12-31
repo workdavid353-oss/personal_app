@@ -1,0 +1,7 @@
+.prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 12px 8px; }
+.karat, .price, .change { display: block; width: fit-content; }
+.karat { font-size: 13px; color: var(--ink-3); }
+.price { font-weight: 600; }
+.change { font-size: 13px; }
+.change:not([data-trend]) { color: var(--ink-3); }
+.deals { width: 100%; min-height: 44px; margin-top: 12px; }

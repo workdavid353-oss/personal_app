@@ -7,18 +7,18 @@ import { toastError } from '../ui/toast'
 export const LIST_COLORS = ['sky', 'sage', 'tangerine', 'coral', 'lavender', 'magenta']
 export const listColor = (c: string) => `var(--${LIST_COLORS.includes(c) ? c : 'sky'})`
 
-export function useTodoLists() {
+export function useTodoLists(active: boolean) {
   const { user } = useAuth()
   const uid = user?.id
   const [lists, setLists] = useState<TodoList[]>([])
 
   useEffect(() => {
-    if (!uid) return
+    if (!uid || !active) return
     supabase.from('todo_lists').select('*').eq('user_id', uid).order('sort_order').order('id').then(({ data, error }) => {
       if (error) toastError(error, 'errors.loadFailed')
       else setLists(data ?? [])
     })
-  }, [uid])
+  }, [uid, active])
 
   async function createList(name: string, color: string): Promise<TodoList | null> {
     const { data, error } = await supabase.from('todo_lists')

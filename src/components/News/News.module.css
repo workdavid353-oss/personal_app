@@ -1,127 +1,20 @@
-/* ─── Channel filter ─── */
-.channelFilter {
-  display: flex; flex-wrap: wrap; gap: 5px;
-  margin-bottom: 8px; flex-shrink: 0;
-}
-.channelBtn {
-  font-family: var(--font-mono);
-  font-size: 13px; letter-spacing: 0;
-  padding: 3px 10px;
-  border-radius: var(--radius);
-  border: 1px solid var(--hair);
-  background: var(--surface-2);
-  color: var(--ink-3);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.12s;
-}
-.channelBtn.activeChannel {
-  background: var(--brand-soft);
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-/* ─── List ─── */
+/* On a computer the messages are rows in a card that scrolls; on a phone each is its own card. */
+.channels { margin-bottom: 12px; }
 .list { display: flex; flex-direction: column; max-height: 600px; overflow-y: auto; }
+.item { padding: 14px 0; }
+.item:first-child { padding-top: 0; }
+.item + .item { border-top: 1px solid var(--hair); }
+.image { display: block; width: 100%; max-height: 180px; margin-bottom: 10px; border-radius: var(--radius-sm); object-fit: cover; }
+.meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--ink-3); }
+.meta b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); }
+.meta span { flex-shrink: 0; }
+.text { margin-top: 4px; font-size: 15px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.text[data-short] { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: -8px; }
+.links > * { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--brand); }
 
-/* ─── Item ─── */
-.item {
-  padding: 10px 0;
-  border-bottom: 1px dashed var(--hair-2);
-  animation: fadeIn 0.2s ease;
-}
-.item:last-child { border-bottom: none; padding-bottom: 0; }
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* image */
-.image {
-  width: 100%; max-height: 140px;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-bottom: 8px;
-  display: block;
-}
-
-/* body */
-.body { display: flex; flex-direction: column; gap: 5px; }
-
-/* channel row */
-.channelRow { display: flex; align-items: center; gap: 6px; }
-.channelAvatar {
-  width: 20px; height: 20px;
-  border-radius: var(--radius-sm);
-  background: var(--brand);
-  color: var(--brand-on);
-  font-size: 13px; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-.channelName {
-  font-family: var(--font-mono);
-  font-size: 13px; font-weight: 700;
-  letter-spacing: 0;
-  color: var(--ink-2); flex: 1;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.time { font-family: var(--font-mono); font-size: 13px; color: var(--ink-4); white-space: nowrap; }
-
-/* text */
-.text {
-  font-size: 14px; color: var(--ink-3); line-height: 1.5;
-  margin: 0; white-space: pre-wrap; word-break: break-word;
-}
-.text.truncated {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.expandBtn {
-  background: none; border: none;
-  font-family: var(--font-mono);
-  font-size: 13px; letter-spacing: 0;
-  color: var(--brand); cursor: pointer; padding: 0;
-  align-self: flex-start;
-  transition: opacity 0.1s;
-}
-.expandBtn:hover { opacity: 0.7; }
-
-.link {
-  font-family: var(--font-mono);
-  font-size: 13px; letter-spacing: 0;
-  color: var(--ink-4); text-decoration: none; align-self: flex-start;
-  transition: color 0.12s;
-}
-.link:hover { color: var(--brand); }
-
-/* ─── States ─── */
-.empty { font-size: 14px; color: var(--ink-4); text-align: center; padding: 16px 0; }
-.emptyHint { font-size: 13px; opacity: 0.7; }
-.errorMsg { font-size: 13px; color: var(--down); padding: 8px 0; }
-
-/* hide old */
-.container, .header, .title { all: unset; display: contents; }
-
-/* ─── Touch: finger-sized targets ─── */
-@media (pointer: coarse) {
-  .channelBtn { min-height: 34px; padding: 4px 12px; flex-shrink: 0; }
-  .expandBtn, .link { min-height: 32px; display: inline-flex; align-items: center; }
-}
-
-/* ─── Phones: channels scroll sideways on one line ─── */
 @media (max-width: 768px) {
-  .channelFilter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .channelFilter::-webkit-scrollbar { display: none; }
-  .text { font-size: 15px; }
-}
-
-/* Phones: the widget's own screen scrolls, not a box inside it */
-@media (max-width: 768px) {
-  .list { max-height: none; overflow: visible; }
-  .channelFilter { overscroll-behavior-x: contain; }
+  .channels { margin-bottom: 0; }
+  .list { gap: 12px; max-height: none; overflow: visible; padding-bottom: 16px; }
+  .item, .item:first-child { padding: 16px; border: none; border-radius: var(--radius); background: var(--surface); }
 }

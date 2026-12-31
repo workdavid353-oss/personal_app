@@ -1,13 +1,20 @@
 // src/components/Stocks/Stocks.tsx
-import { useState, useEffect } from 'react'
-import { Plus, RefreshCw, TrendingUp } from 'lucide-react'
+import { lazy, Suspense, useState, useEffect } from 'react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useStocks } from './useStocks'
-import StockCard from './StockCard'
+import type { HistoryPoint } from './useStocks'
+import { money, signed, trend } from '../../lib/format'
+import { EmptyState } from '../ui/EmptyState'
+import { Modal } from '../ui/Modal'
+import { Num } from '../ui/Num'
 import styles from './Stocks.module.css'
 import { toastError } from '../ui/toast'
+
+// Pulls in the chart library, so only when a stock is opened.
+const StockCard = lazy(() => import('./StockCard'))
 
 const DEFAULT_FAVORITES = ['AAPL', 'TSLA', 'NVDA']
 
@@ -20,6 +27,7 @@ export default function Stocks() {
   const [loading, setLoading] = useState(true)
   const [range, setRange] = useState<7 | 30>(30)
   const [input, setInput] = useState('')
+  const [openSymbol, setOpenSymbol] = useState<string | null>(null)
 
   const favorites = dbStocks.map(s => s.symbol)
   const { stocks, fetchStock, fetchAll } = useStocks(favorites)
@@ -93,66 +101,76 @@ export default function Stocks() {
     const { error } = await supabase.from('user_stocks').delete().eq('id', row.id)
     if (error) { toastError(error, 'errors.deleteFailed'); return }
     setDbStocks(prev => prev.filter(s => s.symbol !== sym))
+    setOpenSymbol(null)
   }
 
   return (
-    <div className="card card-accent">
+    <div className="card">
       <div className="card-head">
-        <span className="card-tag"><TrendingUp size={16} /></span>
-        <span className="card-title">{t('stocks.title', 'Watchlist')}</span>
-        <span className="card-subtitle">market open</span>
+        <h2 className="card-title">{t('stocks.title')}</h2>
         <div className="card-tools">
-          <div className={styles.rangeBtns}>
-            {([7, 30] as const).map(r => (
-              <button key={r} className={`${styles.rangeBtn} ${range === r ? styles.activeRange : ''}`} onClick={() => setRange(r)}>
-                {t('stocks.days', { n: r })}
-              </button>
-            ))}
-          </div>
-          <button className={`tool ${styles.refreshAll}`} onClick={fetchAll} title={t('stocks.refreshAll')}>
-            <RefreshCw size={13} />
+          <button type="button" className="tool" onClick={fetchAll} title={t('stocks.refreshAll')} aria-label={t('stocks.refreshAll')}>
+            <RefreshCw size={16} />
           </button>
         </div>
       </div>
 
-      {/* Add stock */}
-      <div className={styles.addRow}>
+      <div className={styles.list}>
+        {loading && <EmptyState>{t('common.loading')}</EmptyState>}
+        {!loading && favorites.length === 0 && <EmptyState>{t('stocks.empty')}</EmptyState>}
+        {!loading && favorites.map(sym => {
+          const data = stocks[sym]
+          const quote = data?.quote
+          return (
+            <button key={sym} type="button" className={styles.row} onClick={() => setOpenSymbol(sym)} aria-haspopup="dialog">
+              <Num className={styles.symbol}>{sym}</Num>
+              <span className={styles.line}><Sparkline points={data?.history ?? []} direction={trend(quote?.change)} /></span>
+              {quote ? (
+                <span className={styles.figures}>
+                  <Num className={styles.rowPrice}>${money(quote.price)}</Num>
+                  <Num className={styles.rowChange} trend={trend(quote.changePct)}>{signed(quote.changePct)}%</Num>
+                </span>
+              ) : (
+                <span className={styles.rowStatus}>{t(!data || data.loading ? 'common.loading' : data.error === 'notFound' ? 'stocks.notFound' : 'errors.loadFailed')}</span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      <form className={styles.addRow} onSubmit={e => { e.preventDefault(); void addStock() }}>
         <input
           className={styles.addInput}
           value={input}
           onChange={e => setInput(e.target.value.toUpperCase())}
-          onKeyDown={e => e.key === 'Enter' && addStock()}
           placeholder={t('stocks.addPlaceholder')}
-          dir="ltr"
+          aria-label={t('stocks.addPlaceholder')}
           maxLength={10}
         />
-        <button
-          className={styles.addBtn}
-          onClick={addStock}
-          disabled={!input.trim()}
-        >
-          <Plus size={14} />
-        </button>
-      </div>
+        <button type="submit" className="btn-soft" disabled={!input.trim()} aria-label={t('stocks.add')}><Plus size={18} /></button>
+      </form>
 
-      {/* Cards */}
-      <div className={styles.cardsList}>
-        {loading && <div className={styles.empty}>{t('common.loading')}</div>}
-        {!loading && favorites.length === 0 && (
-          <div className={styles.empty}>{t('stocks.empty')}</div>
-        )}
-        {!loading && favorites.map(sym => (
-          <StockCard
-            key={sym}
-            symbol={sym}
-            data={stocks[sym]}
-            onRemove={removeStock}
-            onRefresh={fetchStock}
-            range={range}
-          />
-        ))}
-      </div>
+      {openSymbol && (
+        <Modal title={openSymbol} onClose={() => setOpenSymbol(null)}>
+          <Suspense fallback={<EmptyState>{t('common.loading')}</EmptyState>}>
+            <StockCard symbol={openSymbol} data={stocks[openSymbol]} onRemove={removeStock} onRefresh={fetchStock} range={range} onRange={setRange} />
+          </Suspense>
+        </Modal>
+      )}
     </div>
   )
 }
 
+/** The last 30 closing prices as one small line. */
+function Sparkline({ points, direction }: { points: HistoryPoint[]; direction: 'up' | 'down' | undefined }) {
+  if (points.length < 2) return null
+  const closes = points.map(p => p.close)
+  const low = Math.min(...closes)
+  const span = Math.max(...closes) - low || 1
+  const path = closes.map((c, i) => `${i / (closes.length - 1) * 100},${26 - (c - low) / span * 24}`).join(' ')
+  return (
+    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className={styles.spark} data-trend={direction} aria-hidden>
+      <polyline points={path} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}

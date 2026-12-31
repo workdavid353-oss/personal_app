@@ -233,3 +233,65 @@ body { -webkit-tap-highlight-color: transparent; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── Small shared parts ─── */
+[hidden] { display: none !important; }
+[data-trend="up"] { color: var(--up); }
+[data-trend="down"] { color: var(--down); }
+
+/* --quiet = the colour for chips and fields: grey inside a white card, white on the page. */
+:root { --quiet: var(--surface); }
+.card { --quiet: var(--surface-2); }
+/* On phones some widgets are the whole screen: their parts are the cards, not the widget. */
+@media (max-width: 768px) {
+  .card.bare { --quiet: var(--surface); background: none; padding: 0; gap: 12px; }
+  .card.bare > .card-head, .phone-hide { display: none; }
+}
+@media (min-width: 769px) { .phone-only { display: none !important; } }
+
+.chips { display: flex; gap: 8px; flex-shrink: 0; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex-shrink: 0; height: 32px; padding: 0 12px;
+  border-radius: var(--radius); background: var(--quiet); color: var(--ink);
+  font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.chips .chip:focus-visible { outline-offset: -2px; }
+/* A colour the user picked, next to a name */
+.swatch-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
+
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius); background: var(--quiet); color: var(--ink); }
+.icon-btn-main { width: 48px; height: 48px; background: var(--brand); color: var(--brand-on); }
+.btn-soft {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm);
+  background: var(--brand-soft); color: var(--brand); font-size: 15px; font-weight: 600;
+}
+.btn-quiet { background: var(--quiet); color: var(--ink); font-weight: 500; }
+.btn-soft:disabled, .icon-btn:disabled { opacity: 0.5; cursor: default; }
+.field-box { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; border-radius: var(--radius); background: var(--quiet); color: var(--ink-3); flex-shrink: 0; }
+.field-box:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
+.field-box input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--ink); font-size: 16px; }
+.field-box input::placeholder { color: var(--ink-3); }
+
+@media (max-width: 768px) {
+  .chip { height: 40px; padding: 0 16px; font-size: 15px; }
+  .btn-soft { min-height: 44px; }
+  .field-box { min-height: 46px; padding: 0 16px; }
+}
+@media (pointer: coarse) {
+  .chip { height: 40px; }
+  .btn-soft { min-height: 44px; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+
+/* Phones: the switch between the news screens, with refresh at its end */
+.news-bar { display: flex; gap: 8px; }
+.news-bar > :first-child { flex: 1; }
+.news-bar > .chip { width: 40px; padding: 0; }
+
+.btn-soft svg, .chip svg { flex-shrink: 0; }

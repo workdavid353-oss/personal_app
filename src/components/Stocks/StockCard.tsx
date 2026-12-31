@@ -1,9 +1,11 @@
 // src/components/Stocks/StockCard.tsx
 import { useState } from 'react'
-import { TrendingUp, TrendingDown, RefreshCw, X } from 'lucide-react'
+import { RefreshCw, Trash2 } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { useTranslation } from 'react-i18next'
 import type { StockData } from './useStocks'
+import { money, signed, trend } from '../../lib/format'
+import { Num } from '../ui/Num'
 import styles from './Stocks.module.css'
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
   onRemove: (symbol: string) => void
   onRefresh: (symbol: string, force?: boolean) => void
   range: 7 | 30
+  onRange: (range: 7 | 30) => void
 }
 
 function fmtVol(v: number): string {
@@ -28,15 +31,16 @@ function fmtMktCap(m: number): string {
 }
 
 function CustomTooltip({ active, payload }: any) {
+  const { t } = useTranslation()
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   if (p.close == null) return null
   return (
     <div className={styles.tooltip}>
       <span className={styles.tooltipDate}>{p.date.slice(5)}</span>
-      <div className={styles.tooltipRow}><span className={styles.tooltipLabel}>Close</span><span>${p.close.toFixed(2)}</span></div>
-      {p.high != null && <div className={styles.tooltipRow}><span className={styles.tooltipLabel}>High</span><span className={styles.tooltipHigh}>${p.high.toFixed(2)}</span></div>}
-      {p.low  != null && <div className={styles.tooltipRow}><span className={styles.tooltipLabel}>Low</span> <span className={styles.tooltipLow}>${p.low.toFixed(2)}</span></div>}
+      <div className={styles.tooltipRow}><span className={styles.tooltipLabel}>{t('stocks.close')}</span><Num>${p.close.toFixed(2)}</Num></div>
+      {p.high != null && <div className={styles.tooltipRow}><span className={styles.tooltipLabel}>{t('stocks.high')}</span><Num className={styles.tooltipHigh}>${p.high.toFixed(2)}</Num></div>}
+      {p.low  != null && <div className={styles.tooltipRow}><span className={styles.tooltipLabel}>{t('stocks.low')}</span> <Num className={styles.tooltipLow}>${p.low.toFixed(2)}</Num></div>}
     </div>
   )
 }
@@ -47,69 +51,57 @@ function shortExchange(ex: string): string {
   return ex.split(' ')[0]
 }
 
-export default function StockCard({ symbol, data, onRemove, onRefresh, range }: Props) {
+export default function StockCard({ symbol, data, onRemove, onRefresh, range, onRange }: Props) {
   const [logoError, setLogoError] = useState(false)
   const { t } = useTranslation()
   const isLoading = !data || data.loading
-  const isUp    = data?.quote ? data.quote.changePct >= 0 : null
-  const color   = isUp === null ? 'var(--ink-4)' : isUp ? 'var(--up)' : 'var(--down)'
+  const change = data?.quote?.changePct
+  const color = !change ? 'var(--ink-3)' : change > 0 ? 'var(--up)' : 'var(--down)'
   const chartData = data?.history?.slice(-range) ?? []
+  const quote = data?.quote
+  const metrics = data?.metrics
+  const about = [data?.profile?.exchange && shortExchange(data.profile.exchange), data?.profile?.industry].filter(Boolean).join(' · ')
+
+  const stat = (key: string, value: string) => (
+    <div key={key} className={styles.stat}>
+      <span className={styles.statLabel}>{t(`stocks.${key}`)}</span>
+      <Num className={styles.statValue}>{value}</Num>
+    </div>
+  )
 
   return (
-    <div className={styles.card}>
-
-      {/* ── Header: logo + identity + actions ── */}
-      <div className={styles.cardHeader}>
-        <div className={styles.cardIdentity}>
-          {data?.profile?.logo && !logoError
-            ? <img src={data.profile.logo} alt={symbol} className={styles.logo} onError={() => setLogoError(true)} />
-            : <div className={styles.logoFallback}>{symbol[0]}</div>
-          }
-          <div className={styles.cardMeta}>
-            <div className={styles.cardTitleRow}>
-              <span className={styles.cardSymbol}>{symbol}</span>
-              {data?.profile?.exchange && (
-                <span className={styles.exchange}>{shortExchange(data.profile.exchange)}</span>
-              )}
-            </div>
-            {data?.profile?.name && <span className={styles.cardName}>{data.profile.name}</span>}
-            {data?.profile?.industry && <span className={styles.industry}>{data.profile.industry}</span>}
+    <div className={styles.detail}>
+      {data?.profile?.name && (
+        <div className={styles.identity}>
+          {data.profile.logo && !logoError && <img src={data.profile.logo} alt="" className={styles.logo} onError={() => setLogoError(true)} />}
+          <div className={styles.names} dir="ltr">
+            <span className={styles.name}>{data.profile.name}</span>
+            {about && <span className={styles.about}>{about}</span>}
           </div>
         </div>
+      )}
 
-        <div className={styles.cardActions}>
-          <button className={styles.iconBtn} onClick={() => onRefresh(symbol, true)} title={t('stocks.refresh')}>
-            <RefreshCw size={12} />
-          </button>
-          <button className={`${styles.iconBtn} ${styles.removeBtn}`} onClick={() => onRemove(symbol)} title={t('stocks.remove')}>
-            <X size={12} />
-          </button>
-        </div>
-      </div>
+      {isLoading && <div className={styles.status}>{t('common.loading')}</div>}
+      {!isLoading && data?.error && <div className={styles.status} data-error>{t(data.error === 'notFound' ? 'stocks.notFound' : 'errors.loadFailed')}</div>}
 
-      {/* ── Loading / error ── */}
-      {isLoading && <div className={styles.cardLoading}>{t('common.loading')}</div>}
-      {!isLoading && data?.error && <div className={styles.cardError}>{data.error}</div>}
-
-      {/* ── Data ── */}
-      {!isLoading && data?.quote && !data.error && (
+      {!isLoading && quote && !data.error && (
         <>
-          {/* Price + change */}
           <div className={styles.priceRow}>
-            <span className={styles.price}>${data.quote.price.toFixed(2)}</span>
-            <span className={`${styles.change} ${isUp ? styles.up : styles.down}`}>
-              {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-              {isUp ? '+' : ''}{data.quote.changePct.toFixed(2)}%
-            </span>
-            <span className={styles.changeAbs} style={{ color: color }}>
-              {isUp ? '+' : ''}{data.quote.change.toFixed(2)}
-            </span>
+            <Num className={styles.price}>${money(quote.price)}</Num>
+            <Num trend={trend(quote.changePct)}>{signed(quote.changePct)}%</Num>
+            <Num trend={trend(quote.change)}>{signed(quote.change)}</Num>
+          </div>
+
+          <div className="chips" role="group" aria-label={t('stocks.range')}>
+            {([7, 30] as const).map(r => (
+              <button key={r} type="button" className="chip" aria-pressed={range === r} onClick={() => onRange(r)}>{t('stocks.days', { n: r })}</button>
+            ))}
           </div>
 
           {/* Chart */}
           {chartData.length > 0 && (
-            <div className={styles.chartWrap}>
-              <ResponsiveContainer width="100%" height={80}>
+            <div className={styles.chartWrap} dir="ltr">
+              <ResponsiveContainer width="100%" height={140}>
                 <AreaChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id={`grad-${symbol}`} x1="0" y1="0" x2="0" y2="1">
@@ -120,7 +112,7 @@ export default function StockCard({ symbol, data, onRemove, onRefresh, range }: 
                   <XAxis dataKey="date" hide />
                   <YAxis domain={['auto', 'auto']} hide />
                   <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="close" stroke={color} strokeWidth={1.5}
+                  <Area type="monotone" dataKey="close" stroke={color} strokeWidth={2}
                     fill={`url(#grad-${symbol})`} dot={false} activeDot={{ r: 3, fill: color }} />
                 </AreaChart>
               </ResponsiveContainer>
@@ -128,65 +120,32 @@ export default function StockCard({ symbol, data, onRemove, onRefresh, range }: 
           )}
           {chartData.length === 0 && <div className={styles.chartUnavailable}>{t('stocks.chartUnavailable')}</div>}
 
-          {/* OHLC stats */}
           <div className={styles.statsGrid}>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>Open</span>
-              <span className={styles.statValue}>${data.quote.open.toFixed(2)}</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>High</span>
-              <span className={`${styles.statValue} ${styles.statUp}`}>${data.quote.high.toFixed(2)}</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>Low</span>
-              <span className={`${styles.statValue} ${styles.statDown}`}>${data.quote.low.toFixed(2)}</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>Prev</span>
-              <span className={styles.statValue}>${data.quote.prevClose.toFixed(2)}</span>
-            </div>
-          </div>
-
-          {/* Extended metrics */}
-          <div className={styles.statsGrid}>
-            {data.metrics && <>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>52W H</span>
-                <span className={styles.statValue}>${data.metrics.weekHigh52.toFixed(0)}</span>
-              </div>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>52W L</span>
-                <span className={styles.statValue}>${data.metrics.weekLow52.toFixed(0)}</span>
-              </div>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>Fwd P/E</span>
-                <span className={styles.statValue}>{data.metrics.forwardPE?.toFixed(1) ?? '—'}</span>
-              </div>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>EPS</span>
-                <span className={styles.statValue}>{data.metrics.eps?.toFixed(2) ?? '—'}</span>
-              </div>
+            {stat('open', `$${money(quote.open)}`)}
+            {stat('high', `$${money(quote.high)}`)}
+            {stat('low', `$${money(quote.low)}`)}
+            {stat('prevClose', `$${money(quote.prevClose)}`)}
+            {metrics && <>
+              {stat('weekHigh', metrics.weekHigh52 != null ? `$${money(metrics.weekHigh52, 0)}` : '–')}
+              {stat('weekLow', metrics.weekLow52 != null ? `$${money(metrics.weekLow52, 0)}` : '–')}
+              {stat('forwardPE', metrics.forwardPE?.toFixed(1) ?? '–')}
+              {stat('eps', metrics.eps?.toFixed(2) ?? '–')}
             </>}
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>Vol</span>
-              <span className={styles.statValue}>{fmtVol(data.quote.volume)}</span>
-            </div>
-            {data.profile?.marketCap ? (
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>Mkt Cap</span>
-                <span className={styles.statValue}>{fmtMktCap(data.profile.marketCap)}</span>
-              </div>
-            ) : null}
-            {data.metrics?.beta != null && (
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>Beta</span>
-                <span className={styles.statValue}>{data.metrics.beta.toFixed(2)}</span>
-              </div>
-            )}
+            {stat('volume', fmtVol(quote.volume))}
+            {data.profile?.marketCap ? stat('marketCap', fmtMktCap(data.profile.marketCap)) : null}
+            {metrics?.beta != null && stat('beta', metrics.beta.toFixed(2))}
           </div>
         </>
       )}
+
+      <div className={styles.actions}>
+        <button type="button" className="btn-soft btn-quiet" onClick={() => onRefresh(symbol, true)} disabled={isLoading}>
+          <RefreshCw size={18} className={isLoading ? 'spin' : ''} />{t('stocks.refresh')}
+        </button>
+        <button type="button" className={`btn-soft btn-quiet ${styles.remove}`} onClick={() => onRemove(symbol)}>
+          <Trash2 size={18} />{t('stocks.remove')}
+        </button>
+      </div>
     </div>
   )
 }

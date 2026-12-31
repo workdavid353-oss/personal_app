@@ -4,7 +4,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: oklch(0% 0 0 / 40%);
+  background: rgb(10 14 22 / 50%);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -14,49 +14,39 @@
 }
 @keyframes uiFade { from { opacity: 0; } to { opacity: 1; } }
 .modal {
+  --quiet: var(--surface-2);
   background: var(--surface);
-  border-radius: var(--radius-lg);
-  padding: 20px;
+  border-radius: var(--radius);
   width: 100%;
-  max-height: 85vh;
-  overflow-y: auto;
+  max-height: min(85vh, 100%);
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  overflow: hidden;
 }
-.modalHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.modalTitle {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.modalClose {
-  width: 26px; height: 26px;
-  flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-sm);
-  color: var(--ink-3);
-}
-.modalClose:hover { background: var(--surface-2); color: var(--ink); }
+.modalHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; flex-shrink: 0; }
+.modalTitle { min-width: 0; font-size: 20px; line-height: 1.25; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.modalClose { width: 36px; height: 36px; }
+.modalScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 4px 20px 20px; }
+.modalScroll > * { flex-shrink: 0; }
+.modalFooter { flex-shrink: 0; padding: 12px 20px 16px; border-top: 1px solid var(--hair); }
 .modalActions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 
 /* ─── Buttons ─── */
 .btnPrimary, .btnSecondary, .btnDanger {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-size: 15px;
   font-weight: 500;
-  border: 1px solid transparent;
 }
 .btnPrimary { background: var(--brand); color: var(--brand-on); }
-.btnSecondary { background: var(--surface-2); border-color: var(--hair); color: var(--ink-2); }
+.btnSecondary { background: var(--surface-2); color: var(--ink); }
 .btnDanger { background: var(--down); color: var(--surface); }
 .btnPrimary:hover, .btnDanger:hover { opacity: 0.88; }
 .btnSecondary:hover { color: var(--ink); }
 
-.confirmBody { font-size: 14px; color: var(--ink-3); line-height: 1.55; }
+.confirmBody { font-size: 16px; color: var(--ink-3); line-height: 1.55; }
 
 /* ─── Toasts ─── */
 .toastStack {
@@ -83,18 +73,11 @@
   gap: 10px;
   padding: 20px 8px;
   text-align: center;
-  font-size: 14px;
-  color: var(--ink-4);
+  font-size: 15px;
+  color: var(--ink-3);
 }
 .empty[data-tone="error"] { color: var(--down); }
-.emptyAction {
-  font-size: 13px;
-  color: var(--ink);
-  background: var(--surface-2);
-  padding: 6px 14px;
-  border-radius: var(--radius);
-}
-.emptyAction:hover { background: var(--ink-tint); }
+.emptyAction { min-height: 40px; padding: 0 16px; border-radius: var(--radius-sm); background: var(--brand-soft); color: var(--brand); font-size: 15px; font-weight: 600; }
 
 /* ─── Error boundaries ─── */
 .crash {
@@ -121,23 +104,15 @@
 @keyframes uiSpin { to { transform: rotate(360deg); } }
 
 /* Phones: modals open as a bottom sheet, easy to reach with a thumb. */
-@media (max-width: 600px) {
-  .overlay { align-items: flex-end; padding: 0; }
-  .modal {
-    max-width: none !important;
-    max-height: 90vh;
-    max-height: 90dvh;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border-bottom: none;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom));
-    animation: uiSheetUp 200ms ease both;
-  }
-  .modalClose { width: 36px; height: 36px; }
-  .btnPrimary, .btnSecondary, .btnDanger { height: 40px; flex: 1; }
-}
-@keyframes uiSheetUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
-
-/* Phones: keep toasts above the bottom widget bar. */
 @media (max-width: 768px) {
-  .toastStack { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .overlay { align-items: flex-end; padding: 0; }
+  .modal { max-width: none !important; max-height: min(92dvh, 100%); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  .modalHeader { padding-top: 20px; }
+  .modalTitle { font-size: 24px; }
+  .modalClose { width: 44px; height: 44px; }
+  .modalScroll:last-child { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .modalFooter { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .btnPrimary, .btnSecondary, .btnDanger { min-height: 48px; flex: 1; }
+  /* Above the tab bar */
+  .toastStack { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }

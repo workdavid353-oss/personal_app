@@ -9,18 +9,21 @@ import type { LucideIcon } from 'lucide-react'
 import { useLang } from '../context/LangContext'
 import { useWidgetSettings } from '../context/WidgetSettingsContext'
 import type { WidgetKey } from '../context/WidgetSettingsContext'
+import { useLocation } from 'react-router-dom'
+import { CloseButton, ScreenHeader } from '../components/ui/ScreenHeader'
+import { ThemeMenu } from '../components/ThemeMenu'
 import { ReminderSettings } from '../components/ReminderSettings'
 import styles from './SettingsPage.module.css'
 
-const WIDGET_META: Record<WidgetKey, { icon: LucideIcon; accentSoft: string }> = {
-  todos:         { icon: CheckSquare, accentSoft: 'var(--coral-soft)' },
-  weather:       { icon: CloudSun,    accentSoft: 'var(--sky-soft)' },
-  news:          { icon: Newspaper,   accentSoft: 'var(--magenta-soft)' },
-  newsDigest:    { icon: Sparkles,    accentSoft: 'var(--lavender-soft)' },
-  notes:         { icon: FileText,    accentSoft: 'var(--sun-soft)' },
-  stocks:        { icon: TrendingUp,  accentSoft: 'var(--tangerine-soft)' },
-  bankRates:     { icon: Globe,       accentSoft: 'var(--sage-soft)' },
-  wiki:          { icon: BookOpen,    accentSoft: 'var(--sky-soft)' },
+const WIDGET_META: Record<WidgetKey, { icon: LucideIcon }> = {
+  todos:         { icon: CheckSquare },
+  weather:       { icon: CloudSun },
+  news:          { icon: Newspaper },
+  newsDigest:    { icon: Sparkles },
+  notes:         { icon: FileText },
+  stocks:        { icon: TrendingUp },
+  bankRates:     { icon: Globe },
+  wiki:          { icon: BookOpen },
 }
 const WIDGET_KEYS = Object.keys(WIDGET_META) as WidgetKey[]
 
@@ -38,10 +41,10 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: () =
   )
 }
 
-function RowIcon({ icon: Icon, accentSoft }: { icon: LucideIcon; accentSoft: string }) {
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className={styles.rowIcon} style={{ '--row-accent-soft': accentSoft } as React.CSSProperties}>
-      <Icon size={16} />
+    <span className={styles.rowIcon}>
+      <Icon size={20} aria-hidden />
     </span>
   )
 }
@@ -60,6 +63,10 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefsLoaded])
 
+  // The phone menu opens a certain part: /settings#reminders
+  const { hash } = useLocation()
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView() }, [hash])
+
   async function saveLocation() {
     await updateWidgetPref('weather', { ...widgetPrefs.weather, defaultLocation: location.trim() })
     setSaved(true)
@@ -68,33 +75,43 @@ export default function SettingsPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.pageTitle}>{t('settings.title')}</h1>
+      <ScreenHeader title={t('settings.title')}><CloseButton /></ScreenHeader>
 
       {/* General */}
       <div className={styles.section}>
-        <div className={styles.sectionLabel}>{t('settings.general')}</div>
+        <h2 className={styles.sectionLabel}>{t('settings.general')}</h2>
         <div className={styles.group}>
           <button className={styles.row} onClick={toggleLang}>
-            <RowIcon icon={Languages} accentSoft="var(--lavender-soft)" />
+            <RowIcon icon={Languages} />
             <span className={styles.rowText}>
               <span className={styles.rowTitle}>{t('settings.language')}</span>
               <span className={styles.rowSub}>{t('settings.languageDesc')}</span>
             </span>
             <span className={styles.rowValue}>{lang === 'he' ? t('settings.hebrew') : t('settings.english')}</span>
-            <ChevronRight size={16} className={styles.rowChevron} />
+            <ChevronRight size={18} className={styles.rowChevron} />
           </button>
+          <ThemeMenu className={styles.row}>
+            {(icon, current) => (
+              <>
+                <span className={styles.rowIcon}>{icon}</span>
+                <span className={styles.rowText}><span className={styles.rowTitle}>{t('settings.appearance')}</span></span>
+                <span className={styles.rowValue}>{current}</span>
+                <ChevronRight size={18} className={styles.rowChevron} />
+              </>
+            )}
+          </ThemeMenu>
         </div>
       </div>
 
       {/* Widgets */}
-      <div className={styles.section}>
-        <div className={styles.sectionLabel}>{t('settings.widgets')}</div>
+      <div className={styles.section} id="widgets">
+        <h2 className={styles.sectionLabel}>{t('settings.widgets')}</h2>
         <div className={styles.group}>
           {WIDGET_KEYS.map(key => {
             const meta = WIDGET_META[key]
             return (
               <div className={styles.row} key={key}>
-                <RowIcon icon={meta.icon} accentSoft={meta.accentSoft} />
+                <RowIcon icon={meta.icon} />
                 <span className={styles.rowText}>
                   <span className={styles.rowTitle}>{t(`widgets.${key}`)}</span>
                 </span>
@@ -109,11 +126,11 @@ export default function SettingsPage() {
 
       {/* Weather */}
       <div className={styles.section}>
-        <div className={styles.sectionLabel}>{t('settings.weather')}</div>
+        <h2 className={styles.sectionLabel}>{t('settings.weather')}</h2>
         <div className={styles.group}>
           <div className={styles.rowStacked}>
             <div className={styles.rowStackedHead}>
-              <RowIcon icon={MapPin} accentSoft="var(--tangerine-soft)" />
+              <RowIcon icon={MapPin} />
               <span className={styles.rowText}>
                 <span className={styles.rowTitle}>{t('settings.weatherLocation')}</span>
                 <span className={styles.rowSub}>{t('settings.weatherLocationDesc')}</span>
@@ -126,9 +143,10 @@ export default function SettingsPage() {
                 onChange={e => setLocation(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && saveLocation()}
                 placeholder={t('settings.weatherLocationPlaceholder')}
+                aria-label={t('settings.weatherLocation')}
               />
               <button className={styles.saveBtn} onClick={saveLocation} disabled={!prefsLoaded}>
-                {saved ? <Check size={14} /> : t('common.save')}
+                {saved ? <Check size={18} aria-label={t('settings.weatherLocationSaved')} /> : t('common.save')}
               </button>
             </div>
           </div>

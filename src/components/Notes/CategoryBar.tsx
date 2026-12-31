@@ -26,6 +26,7 @@ function CategoryRow({
   onRecolor: (id: number, color: string) => void
   onDelete: (id: number) => void
 }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(category.name)
   const [showSwatches, setShowSwatches] = useState(false)
 
@@ -33,16 +34,21 @@ function CategoryRow({
     <div className={styles.categoryRow}>
       <div className={styles.categorySwatchWrap}>
         <button
+          type="button"
           className={styles.colorDot}
-          style={{ backgroundColor: category.color }}
+          aria-label={`${t('notes.changeColor')}: ${category.name}`}
+          aria-expanded={showSwatches}
           onClick={() => setShowSwatches(v => !v)}
-        />
+        ><i className="swatch-dot" style={{ background: category.color }} /></button>
         {showSwatches && (
           <div className={styles.categoryRowSwatches}>
             {CATEGORY_COLORS.map(c => (
               <button
                 key={c}
-                className={`${styles.colorOption} ${category.color === c ? styles.activeColor : ''}`}
+                type="button"
+                aria-label={c}
+                aria-pressed={category.color === c}
+                className={styles.colorOption}
                 style={{ backgroundColor: c }}
                 onClick={() => { onRecolor(category.id, c); setShowSwatches(false) }}
               />
@@ -52,13 +58,14 @@ function CategoryRow({
       </div>
       <input
         className={styles.categoryRowInput}
+        aria-label={t('sidebar.categoryName')}
         value={name}
         onChange={e => setName(e.target.value)}
         onBlur={() => { if (name.trim() && name.trim() !== category.name) onRename(category.id, name.trim()) }}
         dir="auto"
       />
-      <button className={styles.categoryRowDelete} onClick={() => onDelete(category.id)}>
-        <X size={12} />
+      <button type="button" className={styles.categoryRowDelete} onClick={() => onDelete(category.id)} aria-label={`${t('common.delete')}: ${category.name}`}>
+        <X size={16} />
       </button>
     </div>
   )
@@ -93,31 +100,18 @@ export default function CategoryBar({
 
   return (
     <div className={styles.categoryBar} ref={wrapRef}>
-      <div className={styles.categoryChips}>
-        <button
-          className={`${styles.categoryChip} ${activeFilter === 'all' ? styles.categoryChipActive : ''}`}
-          onClick={() => onFilterChange('all')}
-        >
-          {t('notes.allCategories')}
-        </button>
-        {categories.map(c => (
-          <button
-            key={c.id}
-            className={`${styles.categoryChip} ${activeFilter === c.id ? styles.categoryChipActive : ''}`}
-            onClick={() => onFilterChange(c.id)}
-          >
-            <span className={styles.categoryChipDot} style={{ backgroundColor: c.color }} />
-            {c.name}
-          </button>
-        ))}
-        <button
-          className={`${styles.categoryChip} ${activeFilter === 'none' ? styles.categoryChipActive : ''}`}
-          onClick={() => onFilterChange('none')}
-        >
-          {t('notes.noCategory')}
-        </button>
-        <button className={styles.categoryManageBtn} onClick={() => setManaging(v => !v)} title={t('notes.manageCategories')}>
-          <Settings2 size={13} />
+      <div className={styles.categoryRowBar}>
+        <div className="chips">
+          <button type="button" className="chip" aria-pressed={activeFilter === 'all'} onClick={() => onFilterChange('all')}>{t('notes.allCategories')}</button>
+          {categories.map(c => (
+            <button key={c.id} type="button" className="chip" aria-pressed={activeFilter === c.id} onClick={() => onFilterChange(c.id)}>
+              <i className="swatch-dot" style={{ background: c.color }} />{c.name}
+            </button>
+          ))}
+          <button type="button" className="chip" aria-pressed={activeFilter === 'none'} onClick={() => onFilterChange('none')}>{t('notes.noCategory')}</button>
+        </div>
+        <button type="button" className={`chip ${styles.categoryManageBtn}`} onClick={() => setManaging(v => !v)} aria-expanded={managing} title={t('notes.manageCategories')} aria-label={t('notes.manageCategories')}>
+          <Settings2 size={18} />
         </button>
       </div>
 
@@ -139,7 +133,10 @@ export default function CategoryBar({
               {CATEGORY_COLORS.map(c => (
                 <button
                   key={c}
-                  className={`${styles.colorOption} ${newColor === c ? styles.activeColor : ''}`}
+                  type="button"
+                  aria-label={c}
+                  aria-pressed={newColor === c}
+                  className={styles.colorOption}
                   style={{ backgroundColor: c }}
                   onClick={() => setNewColor(c)}
                 />
@@ -148,13 +145,14 @@ export default function CategoryBar({
             <input
               className={styles.categoryRowInput}
               placeholder={t('notes.newCategoryPlaceholder')}
+              aria-label={t('notes.newCategoryPlaceholder')}
               value={newName}
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') handleAdd() }}
               dir="auto"
             />
-            <button className={styles.categoryAddBtn} onClick={handleAdd} disabled={!newName.trim()}>
-              <Plus size={13} />
+            <button type="button" className={styles.categoryAddBtn} onClick={handleAdd} disabled={!newName.trim()} aria-label={t('common.add')}>
+              <Plus size={18} />
             </button>
           </div>
         </div>

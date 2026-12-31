@@ -1,7 +1,7 @@
 // src/pages/ResetPasswordPage.tsx
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Lock, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
   return (
     <div className={styles.page} dir={lang === 'he' ? 'rtl' : 'ltr'}>
       <div className={styles.card}>
-        <div className={styles.mark}>◆</div>
+        <div className={styles.mark}><Sun size={34} aria-hidden /></div>
         <h1 className={styles.title}>{t('resetPassword.title')}</h1>
 
         {authLoading ? (
@@ -54,15 +54,13 @@ export default function ResetPasswordPage() {
         ) : (
           <>
             <p className={styles.subtitle}>{t('resetPassword.subtitle')}</p>
-            {error && <div className={styles.error}>{error}</div>}
-            <form onSubmit={handleSubmit}>
+            {error && <div className={styles.error} role="alert">{error}</div>}
+            <form className={styles.form} onSubmit={handleSubmit}>
               <div className={styles.field}>
-                <span className={styles.label}>{t('resetPassword.newPassword')}</span>
-                <div className={styles.inputWrap}>
-                  <button type="button" className={styles.eyeBtn} onClick={() => setShowPass(x => !x)} tabIndex={-1}>
-                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                <label htmlFor="new-password">{t('resetPassword.newPassword')}</label>
+                <div className={styles.passwordRow}>
                   <input
+                    id="new-password"
                     className={styles.input}
                     type={showPass ? 'text' : 'password'}
                     placeholder={t('login.minChars')}
@@ -72,25 +70,24 @@ export default function ResetPasswordPage() {
                     autoComplete="new-password"
                     autoFocus
                   />
-                  <Lock size={16} />
+                  <button type="button" className={styles.eyeBtn} onClick={() => setShowPass(x => !x)} aria-label={t(showPass ? 'common.hide' : 'common.show')}>
+                    {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
                 </div>
               </div>
 
-              <div className={styles.field}>
-                <span className={styles.label}>{t('resetPassword.confirmPassword')}</span>
-                <div className={styles.inputWrap}>
-                  <input
-                    className={styles.input}
-                    type={showPass ? 'text' : 'password'}
-                    placeholder={t('login.minChars')}
-                    value={confirm}
-                    onChange={e => setConfirm(e.target.value)}
-                    dir="ltr"
-                    autoComplete="new-password"
-                  />
-                  <Lock size={16} />
-                </div>
-              </div>
+              <label className={styles.field}>
+                <span>{t('resetPassword.confirmPassword')}</span>
+                <input
+                  className={styles.input}
+                  type={showPass ? 'text' : 'password'}
+                  placeholder={t('login.minChars')}
+                  value={confirm}
+                  onChange={e => setConfirm(e.target.value)}
+                  dir="ltr"
+                  autoComplete="new-password"
+                />
+              </label>
 
               <button className={styles.submitBtn} type="submit" disabled={loading || !password || !confirm}>
                 {loading ? '…' : t('resetPassword.submit')}

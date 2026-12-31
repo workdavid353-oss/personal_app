@@ -1,199 +1,30 @@
-/* ─── Search row ─── */
-.searchRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: var(--radius);
-  border: 1px solid var(--hair);
-  background: var(--surface-2);
-  margin-bottom: 8px;
-  flex-shrink: 0;
-}
-.searchIcon { color: var(--ink-4); flex-shrink: 0; }
-.searchInput {
-  flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--ink);
-}
-.searchInput::placeholder { color: var(--ink-4); text-transform: none; }
-.clearBtn {
-  background: none; border: none;
-  color: var(--ink-4); cursor: pointer;
-  font-size: 16px; line-height: 1;
-  padding: 0 2px;
-}
-.clearBtn:hover { color: var(--ink); }
+.search { margin-bottom: 4px; padding-inline-end: 4px; }
+.clear { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; color: var(--ink-3); }
 
-/* ─── Calculator ─── */
-.calcBox {
-  background: var(--brand-soft);
-  border-radius: var(--radius);
-  padding: 10px 12px;
-  margin-bottom: 10px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.calcRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.calcInput {
-  width: 80px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--hair);
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 15px;
-  outline: none;
-  flex-shrink: 0;
-}
-.calcInput:focus { border-color: var(--brand); }
-.calcInput::-webkit-inner-spin-button,
-.calcInput::-webkit-outer-spin-button { -webkit-appearance: none; }
+.list { display: flex; flex-direction: column; margin-top: -10px; }
+.search + .list { margin-top: 0; }
+.row { display: flex; align-items: center; min-height: 52px; text-align: start; }
+.row + .row { border-top: 1px solid var(--hair); }
+.name { flex: 1; min-width: 0; font-weight: 500; }
+.unit { margin-inline-start: 6px; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.change { width: 72px; flex-shrink: 0; font-size: 14px; }
+.change:not([data-trend]) { color: var(--ink-3); }
+.rate { min-width: 72px; flex-shrink: 0; font-size: 18px; font-weight: 600; }
+.change, .rate { text-align: end; }
+[dir="rtl"] .change, [dir="rtl"] .rate { text-align: left; }
 
-.calcSelect {
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--hair);
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  outline: none;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.calcSelect:focus { border-color: var(--brand); }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.actions > :not(:last-child), .actions > :nth-child(2) { flex: 1; }
+.actions svg { transition: transform 0.15s; }
+.flipped { transform: rotate(180deg); }
 
-.swapBtn {
-  width: 28px; height: 28px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 8px;
-  border: 1px solid var(--hair);
-  background: var(--surface);
-  color: var(--ink-3);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: color 0.12s, background 0.12s;
-}
-.swapBtn:hover { background: var(--brand); color: var(--brand-on); border-color: var(--brand); }
+.converter { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.convertRow { display: flex; align-items: flex-end; gap: 8px; }
+.amount, .currency { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.label { font-size: 14px; color: var(--ink-3); }
+.amount input, .currency select { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border: none; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: 17px; font-weight: 600; }
+.swap { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 46px; height: 46px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 12px; }
+.resultNum { font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
 
-.calcResult {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  min-width: 0;
-  justify-content: flex-end;
-}
-.calcResultNum {
-  font-family: var(--font-display);
-  font-size: 22px;
-  color: var(--ink);
-  line-height: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.calcResultCcy {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0;
-  color: var(--ink-3);
-  flex-shrink: 0;
-}
-.calcHint {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--ink-4);
-  text-align: right;
-  letter-spacing: 0.02em;
-}
-
-/* ─── Bank Rates list ─── */
-.list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-block: 14px 10px;
-  padding-inline: 44px 12px;
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  position: relative;
-  cursor: pointer;
-  transition: background 0.12s;
-}
-.rowSelected { background: var(--brand-soft); }
-
-.flag {
-  position: absolute;
-  inset-inline-start: 14px;
-  top: 14px;
-  width: 28px;
-  height: 28px;
-  background: var(--brand-soft);
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 15px;
-  color: var(--ink);
-}
-
-.code { font-family: var(--font-mono); font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
-.name { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.rate {
-  font-family: var(--font-display);
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.delta {
-  align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  border-radius: var(--radius);
-  white-space: nowrap;
-}
-.up   { color: var(--up); }
-.down { color: var(--down); }
-
-/* refresh button */
-.refreshBtn {
-  width: 26px; height: 26px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: transparent; border: none; border-radius: var(--radius-sm);
-  color: var(--ink-3); cursor: pointer;
-}
-.refreshBtn:hover { background: var(--surface-2); color: var(--ink); }
-.refreshBtn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-.spin { animation: spin 0.8s linear infinite; }
-
-.error { font-size: 14px; color: var(--down); padding: 8px 0; }
-.empty { font-size: 14px; color: var(--ink-4); text-align: center; padding: 12px 0; }
-
-/* hide old header/title selectors */
-.header, .headerLeft, .title, .lastRefreshed { display: none; }
-
-/* ─── Touch: finger-sized targets ─── */
-@media (pointer: coarse) {
-  .refreshBtn { width: 34px; height: 34px; }
-  .swapBtn { width: 36px; height: 36px; }
-}
+@media (max-width: 768px) { .head { display: none; } }

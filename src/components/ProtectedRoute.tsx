@@ -11,8 +11,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        height: '100vh', background: 'var(--bg)', color: 'var(--text3)',
-        fontFamily: 'DM Sans, sans-serif', fontSize: '14px'
+        height: '100dvh', color: 'var(--ink-3)',
       }}>
         {t('common.loading')}
       </div>

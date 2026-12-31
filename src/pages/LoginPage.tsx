@@ -1,7 +1,7 @@
 // src/pages/LoginPage.tsx
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Mail, Eye, EyeOff, ArrowRight, User, Sun, Moon } from 'lucide-react'
+import { Eye, EyeOff, Sun, Moon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -89,6 +89,7 @@ function LoginForm() {
       <div className={styles.formCol}>
         <div className={styles.topbar}>
           <button
+            type="button"
             className={styles.chip}
             onClick={toggleLang}
             title={lang === 'he' ? 'Switch to English' : 'עבור לעברית'}
@@ -96,129 +97,67 @@ function LoginForm() {
             {lang === 'he' ? 'EN' : 'HE'}
           </button>
           <button
+            type="button"
             className={`${styles.chip} ${styles.iconOnly}`}
+            aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
             onClick={toggleTheme}
             title={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
           >
-            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
 
         <div className={styles.card}>
-          <div className={styles.mark}>◆</div>
+          <div className={styles.mark}><Sun size={34} aria-hidden /></div>
           <h1 className={styles.title}>{t('login.appTitle')}</h1>
-          <p className={styles.subtitle}>
-            {mode === 'login' ? t('login.welcomeBack') : t('login.createAccount')}
-          </p>
+          <p className={styles.subtitle}>{t(mode === 'login' || forgotMode ? 'login.tagline' : 'login.createAccount')}</p>
 
-          {!forgotMode && (
-          <div className={styles.tabs}>
-            <button
-              className={`${styles.tab} ${mode === 'login' ? styles.activeTab : ''}`}
-              onClick={() => switchMode('login')}
-            >
-              <ArrowRight size={13} /> {t('login.loginTab')}
-            </button>
-            <button
-              className={`${styles.tab} ${mode === 'register' ? styles.activeTab : ''}`}
-              onClick={() => switchMode('register')}
-            >
-              <User size={13} /> {t('login.registerTab')}
-            </button>
-          </div>
-          )}
+          {error && <div className={styles.error} role="alert">{error}</div>}
+          {success && <div className={styles.successMsg} role="status">{success}</div>}
 
-          {error && <div className={styles.error}>{error}</div>}
-          {success && <div className={styles.successMsg}>{success}</div>}
+          <form className={styles.form} onSubmit={e => { e.preventDefault(); void (forgotMode ? handleForgotPassword() : handleSubmit()) }}>
+            {forgotMode && <p>{t('login.forgotDesc')}</p>}
+            <label className={styles.field}>
+              <span>{t('login.email')}</span>
+              <input
+                className={styles.input}
+                type="email"
+                placeholder="your@email.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                dir="ltr"
+                autoComplete="email"
+                autoFocus
+              />
+            </label>
 
-          {!forgotMode ? (
-            <form onSubmit={e => { e.preventDefault(); handleSubmit() }}>
-              {/* Email */}
+            {!forgotMode && (
               <div className={styles.field}>
-                <div className={styles.fieldRow}>
-                  <span className={styles.label}>{t('login.email')}</span>
-                </div>
-                <div className={styles.inputWrap}>
+                <label htmlFor="login-password">{t('login.password')}</label>
+                <div className={styles.passwordRow}>
                   <input
-                    className={styles.input}
-                    type="email"
-                    placeholder="your@email.com"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    dir="ltr"
-                    autoComplete="email"
-                    autoFocus
-                  />
-                  <Mail size={16} />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div className={styles.field}>
-                <div className={styles.fieldRow}>
-                  <span className={styles.label}>{t('login.password')}</span>
-                  <button
-                    type="button"
-                    className={styles.forgotLink}
-                    onClick={() => { setForgotMode(true); setError(null); setSuccess(null) }}
-                  >
-                    {t('login.forgotPassword')}
-                  </button>
-                </div>
-                <div className={styles.inputWrap}>
-                  <button
-                    type="button"
-                    className={styles.eyeBtn}
-                    onClick={() => setShowPass(x => !x)}
-                    tabIndex={-1}
-                  >
-                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                  <input
+                    id="login-password"
                     className={styles.input}
                     type={showPass ? 'text' : 'password'}
                     placeholder={mode === 'register' ? t('login.minChars') : '••••••••'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     dir="ltr"
-                    autoComplete="current-password"
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   />
+                  <button type="button" className={styles.eyeBtn} onClick={() => setShowPass(x => !x)} aria-label={t(showPass ? 'common.hide' : 'common.show')}>
+                    {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
                 </div>
               </div>
+            )}
 
-              <button
-                className={styles.submitBtn}
-                type="submit"
-                disabled={loading || !email.trim() || !password.trim()}
-              >
-                {loading ? '…' : mode === 'login' ? t('login.signIn') : t('login.signUp')}
-              </button>
-            </form>
-          ) : (
-            <div className={styles.forgotBox}>
-              <p className={styles.forgotDesc}>{t('login.forgotDesc')}</p>
-              <button
-                className={styles.submitBtn}
-                onClick={handleForgotPassword}
-                disabled={loading || !email.trim()}
-              >
-                {loading ? '…' : t('login.sendReset')}
-              </button>
-              <button
-                className={styles.backLink}
-                onClick={() => { setForgotMode(false); setError(null); setSuccess(null) }}
-              >
-                {t('login.backToLogin')}
-              </button>
-            </div>
-          )}
-
-          {!forgotMode && (
-            <>
-              <div className={styles.divider}>{t('login.or')}</div>
-
+            <button className={styles.submitBtn} type="submit" disabled={loading || !email.trim() || (!forgotMode && !password.trim())}>
+              {loading ? '…' : t(forgotMode ? 'login.sendReset' : mode === 'login' ? 'login.signIn' : 'login.signUp')}
+            </button>
+            {!forgotMode && (
               <button className={styles.googleBtn} type="button" onClick={handleGoogle} disabled={loading}>
-                <svg width="16" height="16" viewBox="0 0 48 48">
+                <svg width="20" height="20" aria-hidden viewBox="0 0 48 48">
                   <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z" />
                   <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6 29.6 4 24 4c-7.7 0-14.4 4.3-17.7 10.7z" />
                   <path fill="#4CAF50" d="M24 44c5.4 0 10.4-1.9 14.1-5.4l-6.6-5.6C29.4 34.6 26.9 35.5 24 35.5c-5.3 0-9.6-3.3-11.2-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
@@ -226,28 +165,29 @@ function LoginForm() {
                 </svg>
                 {t('login.continueGoogle')}
               </button>
+            )}
+          </form>
 
-              <div className={styles.foot}>
-                {mode === 'login' ? (
-                  <span>{t('login.noAccount')} <a onClick={() => switchMode('register')}>{t('login.registerTab')}</a></span>
-                ) : (
-                  <span>{t('login.haveAccount')} <a onClick={() => switchMode('login')}>{t('login.loginTab')}</a></span>
-                )}
-              </div>
-            </>
-          )}
+          <div className={styles.foot}>
+            {forgotMode ? (
+              <button type="button" onClick={() => { setForgotMode(false); setError(null); setSuccess(null) }}>{t('login.backToLogin')}</button>
+            ) : (
+              <>
+                <button type="button" onClick={() => { setForgotMode(true); setError(null); setSuccess(null) }}>{t('login.forgotPassword')}</button>
+                <button type="button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>{t(mode === 'login' ? 'login.registerTab' : 'login.loginTab')}</button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
       <div className={styles.side}>
         <div className={styles.sideContent}>
-          <div className={styles.sideMark}>◆</div>
           <h2 className={styles.sideTitle}>{t('login.sideHeadline')}</h2>
           <p className={styles.sideSub}>{t('login.sideText')}</p>
           <div className={styles.sideChips}>
             {FEATURE_KEYS.map(key => (
               <span key={key} className={styles.sideChip}>
-                <span className={styles.sideDot} />
                 {t(`widgets.${key}`)}
               </span>
             ))}

@@ -24,7 +24,7 @@ export function formatDue(due: string, locale: string, words: { today: string; t
   if (due === dayStr(1)) return words.tomorrow
   const d = new Date(due + 'T00:00:00')
   const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) })
 }
 
 const PRIORITY: Record<Todo['priority'], number> = { high: 0, medium: 1, low: 2 }

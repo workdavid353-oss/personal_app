@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, X } from 'lucide-react'
+import { ChevronDown, Plus, X } from 'lucide-react'
 import type { Subtask, Todo, TodoList } from '../../lib/supabase'
 import { Modal } from '../ui/Modal'
 import DatePicker from './DatePicker'
 import { WEEKDAY_KEYS } from './recurrence'
 import { dayStr } from './dates'
 import type { NewTodo } from './useTodos'
+import { listColor } from './useTodoLists'
 import styles from './Todos.module.css'
 
 interface Props {
@@ -34,6 +35,8 @@ export function TodoForm({ todo, lists, defaultListId, existingTags, onSave, onD
   const [repeat, setRepeat] = useState<Todo['recurrence_type']>(todo?.recurrence_type ?? 'none')
   const [weekdays, setWeekdays] = useState<number[]>(todo?.recurrence_weekdays ?? [])
   const [busy, setBusy] = useState(false)
+  // Open from the start when the task already uses something in there.
+  const [more, setMore] = useState(!!todo && !!(todo.content || todo.due_time || todo.subtasks?.length || todo.tags?.length || todo.recurrence_type !== 'none'))
   const titleRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => { titleRef.current?.focus() }, [])
@@ -76,58 +79,87 @@ export function TodoForm({ todo, lists, defaultListId, existingTags, onSave, onD
   const addTag = () => { setTags(withTag); setTagInput('') }
   const notificationsOff = !('Notification' in window) || Notification.permission !== 'granted'
 
-  return (
-    <Modal title={t(todo ? 'todos.editTask' : 'todos.newTask')} onClose={onClose} onSubmit={submit}>
-      <div className={styles.modalBody}>
-        <input ref={titleRef} className={styles.input} placeholder={t('todos.titlePlaceholder')} value={title} onChange={e => setTitle(e.target.value)} required />
-        <textarea className={styles.textarea} placeholder={t('todos.contentPlaceholder')} value={content} onChange={e => setContent(e.target.value)} rows={2} />
+  const choice = (key: string | number, label: React.ReactNode, on: boolean, onClick: () => void, extra = '') => (
+    <button key={key} type="button" className={`${styles.choice} ${extra}`} aria-pressed={on} onClick={onClick}>{label}</button>
+  )
+  const today = dayStr()
+  const tomorrow = dayStr(1)
+  const otherDate = dueDate === today || dueDate === tomorrow ? '' : dueDate
 
-        <div className={styles.formGroup}>
-          <span className={styles.label}>{t('todos.subtasks')}</span>
-          {subtasks.map(s => (
-            <div key={s.id} className={styles.subEdit}>
-              <input type="checkbox" checked={s.done} aria-label={s.title} onChange={() => setSubtasks(prev => prev.map(x => x.id === s.id ? { ...x, done: !x.done } : x))} />
-              <input className={styles.input} value={s.title} aria-label={t('todos.subtasks')} onKeyDown={onEnter(() => {})} onChange={e => setSubtasks(prev => prev.map(x => x.id === s.id ? { ...x, title: e.target.value } : x))} />
-              <button type="button" className={styles.deleteBtn} aria-label={t('common.remove')} onClick={() => setSubtasks(prev => prev.filter(x => x.id !== s.id))}><X size={14} /></button>
-            </div>
-          ))}
-          <div className={styles.tagInputRow}>
-            <input className={styles.input} placeholder={t('todos.addSubtask')} value={subInput} onChange={e => setSubInput(e.target.value)} onKeyDown={onEnter(addSub)} />
-            <button type="button" className={styles.addTagBtn} onClick={addSub} aria-label={t('todos.addSubtask')}><Plus size={14} /></button>
+  return (
+    <Modal
+      title={t(todo ? 'todos.editTask' : 'todos.newTask')}
+      onClose={onClose}
+      onSubmit={submit}
+      footer={
+        <div className={styles.formActions}>
+          {onDelete && <button type="button" className={styles.dangerBtn} onClick={onDelete}>{t('todos.deleteTask')}</button>}
+          <button type="submit" className={styles.submitBtn} disabled={busy || !title.trim()}>{t(todo ? 'common.save' : 'todos.addTask')}</button>
+        </div>
+      }
+    >
+      <label className={styles.formGroup}>
+        <span className={styles.label}>{t('todos.whatToDo')}</span>
+        <input ref={titleRef} className={`${styles.input} ${styles.mainInput}`} value={title} onChange={e => setTitle(e.target.value)} dir="auto" required />
+      </label>
+
+      <div className={styles.formGroup} role="group" aria-label={t('todos.when')}>
+        <span className={styles.label}>{t('todos.when')}</span>
+        <div className={styles.choices}>
+          {choice('today', t('todos.today'), dueDate === today, () => setDueDate(dueDate === today ? '' : today))}
+          {choice('tomorrow', t('todos.tomorrow'), dueDate === tomorrow, () => setDueDate(dueDate === tomorrow ? '' : tomorrow))}
+          <DatePicker value={otherDate} onChange={setDueDate} placeholder={t('todos.otherDate')} />
+        </div>
+      </div>
+
+      {lists.length > 0 && (
+        <div className={styles.formGroup} role="group" aria-label={t('todos.list')}>
+          <span className={styles.label}>{t('todos.list')}</span>
+          <div className={styles.choices}>
+            {lists.map(l => choice(l.id, <><i className="swatch-dot" style={{ background: listColor(l.color) }} />{l.name}</>, listId === l.id, () => setListId(listId === l.id ? null : l.id)))}
           </div>
         </div>
+      )}
 
-        <div className={styles.formRow}>
-          <div className={styles.formGroup}>
-            <span className={styles.label}>{t('todos.dueDate')}</span>
-            <DatePicker value={dueDate} onChange={setDueDate} />
+      <div className={styles.formGroup} role="group" aria-label={t('todos.priority')}>
+        <span className={styles.label}>{t('todos.priority')}</span>
+        <div className={styles.choices}>
+          {(['low', 'medium', 'high'] as const).map(p => choice(p, t(p === 'medium' ? 'todos.normal' : 'todos.' + p), priority === p, () => setPriority(p)))}
+        </div>
+      </div>
+
+      <button type="button" className={styles.moreBtn} aria-expanded={more} onClick={() => setMore(x => !x)}>
+        {t('todos.moreOptions')} <ChevronDown size={20} aria-hidden />
+      </button>
+
+      {more && (
+        <>
+          <label className={styles.formGroup}>
+            <span className={styles.label}>{t('todos.details')}</span>
+            <textarea className={styles.textarea} value={content} onChange={e => setContent(e.target.value)} rows={3} dir="auto" />
+          </label>
+
+          <div className={styles.formGroup} role="group" aria-label={t('todos.subtasks')}>
+            <span className={styles.label}>{t('todos.subtasks')}</span>
+            {subtasks.map(s => (
+              <div key={s.id} className={styles.subEdit}>
+                <input type="checkbox" checked={s.done} aria-label={s.title} onChange={() => setSubtasks(prev => prev.map(x => x.id === s.id ? { ...x, done: !x.done } : x))} />
+                <input className={styles.input} value={s.title} aria-label={t('todos.subtasks')} dir="auto" onKeyDown={onEnter(() => {})} onChange={e => setSubtasks(prev => prev.map(x => x.id === s.id ? { ...x, title: e.target.value } : x))} />
+                <button type="button" className={styles.addTagBtn} aria-label={`${t('common.remove')}: ${s.title}`} onClick={() => setSubtasks(prev => prev.filter(x => x.id !== s.id))}><X size={18} /></button>
+              </div>
+            ))}
+            <div className={styles.tagInputRow}>
+              <input className={styles.input} placeholder={t('todos.addSubtask')} aria-label={t('todos.addSubtask')} value={subInput} dir="auto" onChange={e => setSubInput(e.target.value)} onKeyDown={onEnter(addSub)} />
+              <button type="button" className={styles.addTagBtn} onClick={addSub} aria-label={t('todos.addSubtask')}><Plus size={18} /></button>
+            </div>
           </div>
+
           <label className={styles.formGroup}>
             <span className={styles.label}>{t('todos.reminderTime')}</span>
             <input type="time" step={300} className={styles.input} value={dueTime} onChange={e => setDueTime(e.target.value)} />
           </label>
-        </div>
-        {dueTime && notificationsOff && <div className={styles.hint}>{t('todos.reminderHint')}</div>}
+          {dueTime && notificationsOff && <div className={styles.hint}>{t('todos.reminderHint')}</div>}
 
-        <div className={styles.formGroup}>
-          <span className={styles.label}>{t('todos.priority')}</span>
-          <div className={styles.priorityBtns}>
-            {(['high', 'medium', 'low'] as const).map(p => (
-              <button key={p} type="button" aria-pressed={priority === p} className={`${styles.priorityBtn} ${styles[p]} ${priority === p ? styles.active : ''}`} onClick={() => setPriority(p)}>
-                {t('todos.' + p)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.formRow}>
-          <label className={styles.formGroup}>
-            <span className={styles.label}>{t('todos.list')}</span>
-            <select className={styles.input} value={listId ?? ''} onChange={e => setListId(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">{t('todos.noList')}</option>
-              {lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          </label>
           <label className={styles.formGroup}>
             <span className={styles.label}>{t('todos.repeat')}</span>
             <select className={styles.input} value={repeat} onChange={e => setRepeat(e.target.value as Todo['recurrence_type'])}>
@@ -138,45 +170,33 @@ export function TodoForm({ todo, lists, defaultListId, existingTags, onSave, onD
               <option value="yearly">{t('todos.repeatYearly')}</option>
             </select>
           </label>
-        </div>
-        {repeat === 'weekly' && (
-          <div className={styles.priorityBtns}>
-            {WEEKDAY_KEYS.map((key, i) => (
-              <button key={key} type="button" aria-pressed={weekdays.includes(i)} className={`${styles.priorityBtn} ${weekdays.includes(i) ? styles.active : ''}`}
-                onClick={() => setWeekdays(prev => prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i].sort())}>
-                {t('todos.weekday.' + key)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className={styles.formGroup}>
-          <span className={styles.label}>{t('todos.tags')}</span>
-          <div className={styles.tagInputRow}>
-            <input className={styles.input} placeholder={t('todos.tagPlaceholder')} value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={onEnter(addTag)} list="existing-tags" />
-            <datalist id="existing-tags">{existingTags.map(tag => <option key={tag} value={tag} />)}</datalist>
-            <button type="button" className={styles.addTagBtn} onClick={addTag} aria-label={t('common.add')}><Plus size={14} /></button>
-          </div>
-          {tags.length > 0 && (
-            <div className={styles.tagsList}>
-              {tags.map(tag => (
-                <span key={tag} className={styles.tag}>
-                  {tag}
-                  <button type="button" aria-label={t('common.remove')} onClick={() => setTags(prev => prev.filter(x => x !== tag))}>×</button>
-                </span>
-              ))}
+          {repeat === 'weekly' && (
+            <div className={styles.choices}>
+              {WEEKDAY_KEYS.map((key, i) => choice(key, t('todos.weekday.' + key), weekdays.includes(i),
+                () => setWeekdays(prev => prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i].sort()), styles.day))}
             </div>
           )}
-        </div>
-      </div>
 
-      <div className={styles.modalActions}>
-        {onDelete ? <button type="button" className={styles.dangerBtn} onClick={onDelete}>{t('todos.deleteTask')}</button> : <span />}
-        <div className={styles.actionPair}>
-          <button type="button" className={styles.cancelBtn} onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className={styles.submitBtn} disabled={busy || !title.trim()}>{t(todo ? 'common.save' : 'todos.addTask')}</button>
-        </div>
-      </div>
+          <div className={styles.formGroup} role="group" aria-label={t('todos.tags')}>
+            <span className={styles.label}>{t('todos.tags')}</span>
+            <div className={styles.tagInputRow}>
+              <input className={styles.input} placeholder={t('todos.tagPlaceholder')} aria-label={t('todos.tagPlaceholder')} value={tagInput} dir="auto" onChange={e => setTagInput(e.target.value)} onKeyDown={onEnter(addTag)} list="existing-tags" />
+              <datalist id="existing-tags">{existingTags.map(tag => <option key={tag} value={tag} />)}</datalist>
+              <button type="button" className={styles.addTagBtn} onClick={addTag} aria-label={t('common.add')}><Plus size={18} /></button>
+            </div>
+            {tags.length > 0 && (
+              <div className={styles.tagsList}>
+                {tags.map(tag => (
+                  <span key={tag} className={styles.tag}>
+                    {tag}
+                    <button type="button" aria-label={`${t('common.remove')}: ${tag}`} onClick={() => setTags(prev => prev.filter(x => x !== tag))}><X size={16} /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </Modal>
   )
 }

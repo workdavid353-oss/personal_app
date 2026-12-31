@@ -1,86 +1,71 @@
-/* Children keep their size: the card scrolls instead of squeezing them. */
-.body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .body > * { flex-shrink: 0; }
-.muted { font-size: 13px; color: var(--ink-3); }
-.heading { margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
-.empty { padding: 24px 0; font-size: 14px; color: var(--ink-3); text-align: center; }
-.errorMsg { font-size: 14px; color: var(--down); }
 
 /* ─── Search and saved places ─── */
-.panel { display: flex; flex-direction: column; gap: 8px; }
+.panel, .panelActions { display: flex; gap: 8px; }
+.panel { flex-direction: column; }
+.panelActions { flex-wrap: wrap; }
 .searchRow { display: flex; gap: 8px; }
-.input {
-  flex: 1; min-width: 0; min-height: 36px; padding: 0 12px;
-  border: 1px solid var(--hair); border-radius: var(--radius); background: var(--surface-2);
-  color: var(--ink); font: inherit; font-size: 14px; outline: none;
-}
-.input:focus { border-color: var(--ink-4); }
-.searchBtn { min-height: 36px; padding: 0 14px; border: none; border-radius: var(--radius); background: var(--brand); color: var(--brand-on); font: inherit; font-size: 14px; cursor: pointer; }
-.searchBtn:disabled { opacity: 0.4; cursor: default; }
-.saveBtn {
-  display: flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 12px;
-  border: 1px dashed var(--hair-2); border-radius: var(--radius); background: none; color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer;
-}
-.saveBtn:hover { color: var(--ink); background: var(--surface-2); }
-.places { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.place { display: flex; flex-shrink: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--ink-2); }
-.place[data-active="true"] { background: var(--ink); color: var(--bg); }
-.placeBtn { min-height: 32px; padding: 0 14px; background: none; border: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
-.placeRemove { display: flex; align-items: center; padding-inline: 2px 10px; background: none; border: none; color: inherit; cursor: pointer; }
+.input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-size: 16px; }
+.input:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 1px var(--brand); }
+.place { display: flex; flex-shrink: 0; gap: 2px; }
 
 /* ─── Now ─── */
-.hero {
-  padding: 16px;
-  border-radius: var(--radius);
-  color: var(--brand-on);
-  background: var(--brand);
-}
-.hero svg { color: inherit; }
-.heroTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--brand); color: var(--brand-on); font-size: 15px; }
+.hero svg { flex-shrink: 0; }
 .heroText { min-width: 0; }
-.placeName { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.temp { font-family: var(--font-display); font-size: 68px; line-height: 1.05; letter-spacing: -0.03em; }
-.condition { font-size: 15px; font-weight: 500; }
-.heroMeta { margin-top: 2px; font-size: 14px; }
-.tip { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--brand-on) 14%, transparent); font-size: 15px; font-weight: 500; line-height: 1.4; }
-.tip svg { flex-shrink: 0; }
-
-/* ─── Warnings ─── */
-.alert { border-radius: var(--radius); background: var(--brand-soft); color: var(--ink); font-size: 14px; }
-.alert summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; font-weight: 600; cursor: pointer; list-style: none; }
-.alert summary::-webkit-details-marker { display: none; }
-.alert summary svg { flex-shrink: 0; color: var(--brand); }
-.alert p { margin: 0; padding: 0 12px 12px; line-height: 1.5; overflow-wrap: anywhere; }
-
-/* ─── Next 24 hours ─── contain: swiping it must not change the widget */
-.hours { display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.hour { flex: 0 0 52px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-radius: var(--radius); font-size: 15px; }
-.hour:first-child { background: var(--surface-2); }
-.rainPct { min-height: 16px; font-size: 13px; font-weight: 600; color: var(--brand); }
+.placeName { font-size: 16px; font-weight: 600; }
+.temp { display: block; width: fit-content; font-size: 64px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; }
+.headline { margin-top: 6px; font-size: 20px; line-height: 1.3; font-weight: 600; }
 
 /* Sky icons are quiet: blue is only for rain. */
 .icon_clear, .icon_partly, .icon_night, .icon_cloudy, .icon_fog, .icon_snow { color: var(--ink-3); }
 .icon_rain, .icon_storm { color: var(--brand); }
+.hero svg { color: inherit; }
 
-/* ─── Sea ─── */
-.sea { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--brand-soft); color: var(--ink); font-size: 15px; }
+/* ─── Warnings ─── */
+.alert { border-radius: var(--radius); background: var(--quiet); }
+.alert summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.alert summary::-webkit-details-marker { display: none; }
+.alert summary svg { flex-shrink: 0; }
+.alert summary svg:first-child { color: var(--down); }
+.alert summary svg:last-child { margin-inline-start: auto; color: var(--ink-3); transition: transform 0.15s; }
+.alert[open] summary svg:last-child { transform: rotate(180deg); }
+.alert p { padding: 0 14px 14px; font-size: 15px; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* ─── Next 24 hours ─── */
+.hours { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.hour { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-3); }
+.hourTemp { font-size: 17px; font-weight: 600; color: var(--ink); }
+.rain { font-weight: 600; color: var(--brand); }
+.rain[data-low] { color: var(--ink-3); }
 
 /* ─── Week ─── */
 .week { display: flex; flex-direction: column; }
-.day { display: grid; grid-template-columns: 52px 22px 36px 28px 1fr 28px; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; }
+.day { display: grid; grid-template-columns: minmax(50px, auto) 20px 38px 28px 1fr 30px; align-items: center; gap: 10px; min-height: 42px; }
 .day + .day { border-top: 1px solid var(--hair); }
-.dayName { white-space: nowrap; }
-.day .muted { font-size: 14px; }
-.bar { position: relative; height: 6px; border-radius: 3px; background: var(--brand-soft); }
+.dayName { font-weight: 500; white-space: nowrap; }
+.day .rain { font-size: 14px; }
+.min { color: var(--ink-3); }
+.max { font-weight: 600; text-align: end; }
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--brand-soft); overflow: hidden; }
 .bar span { position: absolute; inset-block: 0; border-radius: 3px; background: var(--brand); }
 
-/* ─── Details ─── */
-.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
-.detail { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); font-size: 15px; }
-.detail .muted { display: flex; align-items: center; gap: 6px; }
+/* ─── Small cards ─── */
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.detail { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border-radius: var(--radius); background: var(--quiet); }
+.detail b { font-size: 17px; font-weight: 600; }
+.detailLabel { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-3); }
+.detailLabel svg { flex-shrink: 0; }
+.detailNote { font-size: 13px; color: var(--ink-3); }
 
-@media (pointer: coarse) {
-  .input { min-height: 44px; font-size: 16px; }
-  .searchBtn, .saveBtn, .placeBtn { min-height: 44px; }
-  .placeRemove { padding-inline: 8px 14px; }
+@media (max-width: 768px) {
+  .body { gap: 12px; padding-bottom: 16px; }
+  .panel, .hours, .week, .status { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
+  .panel { --quiet: var(--surface-2); }
+  .hours { padding-inline: 8px; }
+  .week { padding-block: 6px; }
+  .temp { font-size: 72px; }
+  .details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .detail { padding: 12px; }
 }

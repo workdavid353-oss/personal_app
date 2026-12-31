@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Sun, Moon, Monitor, Check } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
@@ -11,10 +12,10 @@ const OPTIONS: { pref: ThemePref; icon: typeof Sun }[] = [
   { pref: 'dark',   icon: Moon },
 ]
 
-/** Topbar button: opens a small System / Light / Dark menu. */
-export function ThemeMenu({ buttonClassName }: { buttonClassName: string }) {
+/** A button that opens a small System / Light / Dark menu above it. */
+export function ThemeMenu({ className, children }: { className: string; children?: (icon: ReactNode, current: string) => ReactNode }) {
   const { t } = useTranslation()
-  const { pref, setPref, theme } = useTheme()
+  const { pref, setPref } = useTheme()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
 
@@ -32,33 +33,36 @@ export function ThemeMenu({ buttonClassName }: { buttonClassName: string }) {
     }
   }, [open])
 
-  const Icon = pref === 'system' ? Monitor : theme === 'dark' ? Moon : Sun
+  const Icon = OPTIONS.find(o => o.pref === pref)!.icon
+  const current = t(`theme.${pref}`)
 
   return (
     <div className={styles.wrap} ref={wrapRef}>
       <button
-        className={buttonClassName}
+        type="button"
+        className={className}
         onClick={() => setOpen(o => !o)}
-        title={t('theme.toggle')}
-        aria-label={t('theme.toggle')}
+        title={t('settings.appearance')}
+        aria-label={`${t('settings.appearance')}: ${current}`}
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <Icon size={14} />
+        {children ? children(<Icon size={20} aria-hidden />, current) : <Icon size={20} />}
       </button>
       {open && (
         <div className={styles.menu} role="menu">
           {OPTIONS.map(({ pref: p, icon: OptIcon }) => (
             <button
               key={p}
+              type="button"
               role="menuitemradio"
               aria-checked={pref === p}
               className={styles.item}
               onClick={() => { setPref(p); setOpen(false) }}
             >
-              <OptIcon size={14} />
+              <OptIcon size={18} />
               <span>{t(`theme.${p}`)}</span>
-              {pref === p && <Check size={13} className={styles.check} />}
+              {pref === p && <Check size={18} className={styles.check} />}
             </button>
           ))}
         </div>

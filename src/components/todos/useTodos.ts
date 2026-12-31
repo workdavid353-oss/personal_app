@@ -6,6 +6,8 @@ import { useAuth } from '../../context/AuthContext'
 import { getNextOccurrence, needsRollover } from './recurrence'
 import { toast, toastError } from '../ui/toast'
 import { friendlyError } from '../../lib/errors'
+import { shareHook } from '../../lib/shareHook'
+import { useTodoLists } from './useTodoLists'
 
 export type NewTodo = Omit<Todo, 'id' | 'created_at' | 'updated_at' | 'completed' | 'sort_order' | 'user_id'>
 
@@ -13,10 +15,11 @@ const TABLE = 'table_todos'
 const clearChecks = (t: Todo) => (t.subtasks ?? []).map(s => ({ ...s, done: false }))
 
 /** Loads and saves the user's tasks. Every change shows at once and is undone if the save fails. */
-export function useTodos() {
+function useTodosData(active: boolean) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const uid = user?.id
+  const lists = useTodoLists(active)
   const [todos, setTodos] = useState<Todo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -49,7 +52,7 @@ export function useTodos() {
     setLoading(false)
   }, [uid])
 
-  useEffect(() => { fetchTodos() }, [fetchTodos])
+  useEffect(() => { if (active) fetchTodos() }, [active, fetchTodos])
 
   async function add(todo: NewTodo): Promise<boolean> {
     const sort_order = Math.max(-1, ...latest.current.map(t => t.sort_order)) + 1
@@ -117,5 +120,8 @@ export function useTodos() {
     setTodos(prev => prev.map(t => t.list_id === listId ? { ...t, list_id: null } : t))
   }
 
-  return { todos, loading, error, fetchTodos, add, update, toggle, remove, reorder, forgetList }
+  return { todos, loading, error, fetchTodos, add, update, toggle, remove, reorder, forgetList, ...lists }
 }
+
+/** One copy for the whole app: loading also moves repeating tasks forward, so it must happen once. */
+export const [TodosProvider, useTodos] = shareHook(useTodosData)

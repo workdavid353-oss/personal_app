@@ -178,6 +178,12 @@ export function tipFor(w: Weather): Tip {
   return { key: 'tipDry' }
 }
 
+/** "Rain from 19:00. Take an umbrella." → what will happen, and what to do about it. */
+export function splitTip(text: string): [headline: string, advice: string] {
+  const [first, ...rest] = text.split('. ')
+  return [first.replace(/\.$/, ''), rest.join('. ').replace(/\.$/, '')]
+}
+
 export function seaLabelKey(wave: number): string {
   if (wave < 0.3) return 'calmSea'
   if (wave < 0.6) return 'lightSea'
