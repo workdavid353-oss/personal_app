@@ -251,7 +251,8 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
               </button>
             </div>
             <div className={styles.sections}>
-              {tabs.map(({ key, icon: Icon }) => {
+              {/* Only Money: the owner didn't want the other sections here. Phones have them all as tabs. */}
+              {tabs.filter(x => x.key === 'money').map(({ key, icon: Icon }) => {
                 const current = pathname === '/' && tab === key
                 return (
                   <button key={key} type="button" className={styles.section} aria-current={current ? 'true' : undefined} onClick={() => go(key)} title={collapsed ? t(`nav.${key}`) : undefined} aria-label={t(`nav.${key}`)}>
