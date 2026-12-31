@@ -1,20 +1,27 @@
-/* ─── Radix Themes RTL restyle (replaces Citrus Studio) ───
-   Same token names as before so every *.module.css keeps working.
-   Neutrals = Radix gray scale. Citrus hues survive only as 8px identity dots + soft chips. */
+/* ─── "Calm" look ───
+   Grey-blue page, white cards, one blue accent. Every *.module.css uses these names.
+   The hues below are only for colours the user picks (task lists, link categories). */
 
 :root {
-  --bg:        #f9f9f9;   /* gray-2 */
-  --bg-2:      #f0f0f0;   /* gray-3 */
+  --bg:        #eef1f5;
+  --bg-2:      #e4e8ee;
   --surface:   #ffffff;
-  --surface-2: #f3f3f3;
-  --ink:       #202020;   /* gray-12 */
-  --ink-2:     #3d3d3d;
-  --ink-3:     #646464;   /* gray-11 */
-  --ink-4:     #767676;   /* meta text, 4.5:1 on white */
-  --ink-tint:  #e8e8e8;
-  --hair:      #e0e0e0;   /* gray-5 */
-  --hair-2:    #ebebeb;
-  --focus:     #8da4ef;   /* indigo-8 */
+  --surface-2: #eef1f5;   /* quiet buttons and fields inside a card */
+  --ink:       #151a23;
+  --ink-2:     #2c3442;
+  --ink-3:     #586173;
+  --ink-4:     #5f697b;
+  --ink-tint:  #e4e8ee;
+  --hair:      #e4e8ee;
+  --hair-2:    #edf0f4;
+  --focus:     #1d5bd0;
+
+  --brand:      #1d5bd0;  /* the one accent colour */
+  --brand-on:   #ffffff;  /* text on --brand */
+  --brand-soft: #e3ecfc;
+  --up:         #1a7443;
+  --down:       #bf2f27;  /* also overdue and errors */
+  --control:    #8a93a3;  /* borders of checkboxes and inputs */
 
   --coral:     oklch(68% 0.16 28);
   --tangerine: oklch(74% 0.16 60);
@@ -34,17 +41,17 @@
   --lavender-soft:  oklch(96% 0.025 295);
   --magenta-soft:   oklch(96% 0.03 340);
 
-  --shadow-sm: 0 0 0 1px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-md: 0 0 0 1px rgba(0,0,0,0.05), 0 8px 24px -6px rgba(0,0,0,0.14);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px -6px rgba(21, 26, 35, 0.18);
 
   --radius-sm: 6px;
   --radius:    8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;      /* top corners of bottom sheets only */
 
-  --font-display: "Heebo", system-ui, sans-serif;
-  --font-sans:    "Heebo", system-ui, -apple-system, sans-serif;
-  --font-mono:    "Heebo", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Hebrew", "IBM Plex Sans", Arial, sans-serif;
+  --font-sans:    "IBM Plex Sans Hebrew", "IBM Plex Sans", Arial, sans-serif;
+  --font-mono:    "IBM Plex Sans Hebrew", "IBM Plex Sans", Arial, sans-serif;
 }
 
 [data-theme="berry"] {
@@ -66,18 +73,25 @@
 }
 
 [data-mode="dark"] {
-  --bg:        #111111;   /* gray-1 */
-  --bg-2:      #191919;
-  --surface:   #191919;   /* gray-2 */
-  --surface-2: #222222;   /* gray-3 */
-  --ink:       #eeeeee;   /* gray-12 */
-  --ink-2:     #d0d0d0;
-  --ink-3:     #b4b4b4;   /* gray-11 */
-  --ink-4:     #8e8e8e;
-  --ink-tint:  #2a2a2a;
-  --hair:      #313131;   /* gray-5 */
-  --hair-2:    #2a2a2a;
-  --focus:     #5472e4;
+  --bg:        #0c0f15;
+  --bg-2:      #282e3a;
+  --surface:   #181c25;
+  --surface-2: #232936;
+  --ink:       #f1f3f7;
+  --ink-2:     #d3d8e1;
+  --ink-3:     #a5adbc;
+  --ink-4:     #969fb0;
+  --ink-tint:  #282e3a;
+  --hair:      #282e3a;
+  --hair-2:    #222834;
+  --focus:     #8db5ff;
+
+  --brand:      #8db5ff;
+  --brand-on:   #0c1a36;
+  --brand-soft: #1d2b47;
+  --up:         #74d69d;
+  --down:       #ff9389;
+  --control:    #6b7484;
 
   --coral: oklch(74% 0.15 28); --tangerine: oklch(78% 0.15 60); --sun: oklch(86% 0.15 95);
   --lime: oklch(84% 0.16 125); --sage: oklch(76% 0.12 150); --sky: oklch(78% 0.12 230);
@@ -87,8 +101,8 @@
   --lime-soft: oklch(29% 0.05 125); --sage-soft: oklch(27% 0.04 150); --sky-soft: oklch(27% 0.04 230);
   --lavender-soft: oklch(28% 0.05 295); --magenta-soft: oklch(28% 0.05 340);
 
-  --shadow-sm: 0 0 0 1px rgba(255,255,255,0.03);
-  --shadow-md: 0 0 0 1px rgba(255,255,255,0.06), 0 12px 32px -8px rgba(0,0,0,0.6);
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
 }
 
 /* ─── Reset ─── */
@@ -98,8 +112,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -109,19 +123,17 @@ input, textarea, select { font-family: inherit; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
-/* ─── Card primitive (Radix Card size 2) ─── */
+/* ─── Card ─── */
 .card {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius);
+  padding: 16px;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.card-accent { --accent: var(--coral); --accent-soft: var(--coral-soft); }
+.card-accent { --accent: var(--brand); --accent-soft: var(--brand-soft); }
 .card-head {
   display: flex;
   align-items: center;
@@ -130,22 +142,12 @@ a { color: inherit; text-decoration: none; }
   margin-bottom: 14px;
   flex-shrink: 0;
 }
-/* icon badge → 8px identity dot */
-.card-tag {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-  overflow: hidden;
-  font-size: 0;
-}
-.card-tag > * { display: none; }
+.card-tag { display: none; }
 .card-title {
   flex-shrink: 0;
   white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.3;
   font-weight: 600;
   color: var(--ink);
@@ -156,7 +158,7 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
   font-weight: 400;
   color: var(--ink-3);
@@ -164,7 +166,7 @@ a { color: inherit; text-decoration: none; }
 }
 .card-tools { margin-inline-start: auto; display: flex; gap: 2px; flex-shrink: 0; }
 .tool {
-  width: 28px; height: 28px;
+  width: 32px; height: 32px;
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent;
   border: none;
@@ -177,12 +179,11 @@ a { color: inherit; text-decoration: none; }
 
 /* ─── Phones ─── */
 @media (max-width: 768px) {
-  .card { padding: 16px; }
   .card-head { margin-bottom: 12px; }
 }
 /* Touch: bigger tool buttons; 16px inputs stop iOS Safari from zooming in on focus. */
 @media (pointer: coarse) {
-  .tool { width: 34px; height: 34px; }
+  .tool { width: 44px; height: 44px; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: 16px !important; }
 }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -197,13 +198,13 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* ─── Scrollbar ─── */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
 
 /* ─── Animations ─── */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 .fade-in { animation: fadeIn 200ms ease both; }
 
@@ -213,7 +214,7 @@ body { -webkit-tap-highlight-color: transparent; }
   background: var(--ink);
   color: var(--bg);
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   z-index: 1000;
   display: flex;
@@ -221,4 +222,14 @@ body { -webkit-tap-highlight-color: transparent; }
   gap: 8px;
   box-shadow: var(--shadow-md);
   animation: fadeIn 200ms ease both;
+}
+
+/* ─── Less motion, for people who ask their device for it ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

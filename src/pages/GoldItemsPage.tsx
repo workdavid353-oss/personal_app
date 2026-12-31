@@ -96,10 +96,7 @@ export default function GoldItemsPage() {
   return (
     <div className={styles.content}>
       <GoldPriceSummary />
-      <div
-        className="card card-accent"
-        style={{ '--accent': 'var(--sun)', '--accent-soft': 'var(--sun-soft)' } as React.CSSProperties}
-      >
+      <div className="card card-accent">
         <div className="card-head">
           <span className="card-tag"><Gem size={16} /></span>
           <span className="card-title">Gold Deals</span>

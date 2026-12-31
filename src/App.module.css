@@ -56,7 +56,7 @@
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
   cursor: pointer;
@@ -70,7 +70,7 @@
   color: var(--ink);
   box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(0,0,0,0.06);
 }
-[data-mode="dark"] .navBtnActive { background: #313131; box-shadow: none; }
+[data-mode="dark"] .navBtnActive { background: var(--hair); box-shadow: none; }
 
 .topbarRight { display: flex; align-items: center; gap: 6px; }
 
@@ -84,7 +84,7 @@
   background: var(--surface-2);
   border: none;
   border-radius: var(--radius);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-3);
   cursor: pointer;
@@ -167,7 +167,7 @@
   top: -9px; inset-inline: 0;
   height: 2px;
   background: var(--ink);
-  border-radius: 99px;
+  border-radius: var(--radius);
   z-index: 10;
 }
 

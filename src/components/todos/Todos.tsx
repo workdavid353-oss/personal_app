@@ -165,10 +165,7 @@ export default function Todos() {
   )
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--coral)', '--accent-soft': 'var(--coral-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><CheckSquare size={16} /></span>
         <span className="card-title">{t('todos.title')}</span>

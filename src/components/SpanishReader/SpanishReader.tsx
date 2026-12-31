@@ -280,10 +280,7 @@ export default function SpanishReader({ tabs, active }: { tabs: ReactNode; activ
   const chunks = chunksRef.current.length ? chunksRef.current : (article?.extract.split(/(\s+)/) ?? [])
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--tangerine)', '--accent-soft': 'var(--tangerine-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><BookOpen size={16} /></span>
         <span className="card-title">{i18n.t('reading.title')}</span>

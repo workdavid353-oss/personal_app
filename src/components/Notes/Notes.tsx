@@ -72,10 +72,7 @@ export default function Notes() {
   })
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--sun)', '--accent-soft': 'var(--sun-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><FileText size={16} /></span>
         <span className="card-title">{t('notes.title', 'Notes')}</span>

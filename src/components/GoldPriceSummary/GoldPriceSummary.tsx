@@ -50,10 +50,7 @@ export default function GoldPriceSummary() {
   if (!loading && rows.length === 0) return null
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--sun)', '--accent-soft': 'var(--sun-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><Coins size={16} /></span>
         <span className="card-title">Gold Price</span>

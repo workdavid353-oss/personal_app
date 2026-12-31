@@ -1,5 +1,5 @@
 .updatedAt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-4);
 }
 
@@ -30,7 +30,7 @@
 
 .karat {
   font-family: var(--font-mono);
-  font-size: 12px; font-weight: 500;
+  font-size: 13px; font-weight: 500;
   color: var(--ink-3);
 }
 
@@ -48,17 +48,14 @@
   gap: 3px;
   align-self: flex-start;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  padding: 1px 6px;
-  border-radius: 4px;
+    border-radius: 4px;
   white-space: nowrap;
 }
-.flat { background: var(--surface-2); color: var(--ink-4); }
-.up   { background: #e6f6eb; color: #218358; }
-.down { background: #feebec; color: #ce2c31; }
-[data-mode="dark"] .up   { background: #132d21; color: #3dd68c; }
-[data-mode="dark"] .down { background: #3b1219; color: #ff9592; }
+.flat { color: var(--ink-4); }
+.up   { color: var(--up); }
+.down { color: var(--down); }
 
 /* ─── Calculator ─── */
 .calcBox {
@@ -74,7 +71,7 @@
   align-items: center;
   gap: 5px;
   font-family: var(--font-mono);
-  font-size: 13px; font-weight: 600;
+  font-size: 14px; font-weight: 600;
   color: var(--ink);
   margin-bottom: 12px;
 }
@@ -94,7 +91,7 @@
 
 .calcFieldLabel {
   font-family: var(--font-mono);
-  font-size: 12px; font-weight: 500;
+  font-size: 13px; font-weight: 500;
   color: var(--ink-3);
 }
 
@@ -119,11 +116,11 @@
   background: transparent;
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 15px;
 }
 .calcInput::-webkit-inner-spin-button,
 .calcInput::-webkit-outer-spin-button { -webkit-appearance: none; }
-.calcInputUnit { font-size: 12px; color: var(--ink-4); }
+.calcInputUnit { font-size: 13px; color: var(--ink-4); }
 
 .calcSelect {
   height: 32px;
@@ -133,7 +130,7 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 14px; font-weight: 500;
+  font-size: 15px; font-weight: 500;
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s;
@@ -173,7 +170,7 @@
 }
 
 .calcHint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-4);
   white-space: nowrap;
 }

@@ -131,10 +131,7 @@ export default function Weather() {
   const name = favorite?.label ?? data?.name
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--sky)', '--accent-soft': 'var(--sky-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><CloudSun size={16} /></span>
         <span className="card-title">{t('widgets.weather')}</span>

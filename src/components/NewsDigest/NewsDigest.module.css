@@ -1,4 +1,3 @@
-/* restyled: Radix Themes RTL — tokens from index.css */
 /* ─── Digest list ─── */
 .digestList { display: flex; flex-direction: column; gap: 14px; max-height: 520px; overflow-y: auto; }
 
@@ -20,16 +19,16 @@
   margin-bottom: 4px;
   background: var(--surface-2);
 }
-.digestHeadline { font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--ink); }
-.digestSummary { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
+.digestHeadline { font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--ink); }
+.digestSummary { font-size: 14px; color: var(--ink-3); line-height: 1.45; }
 .digestMeta { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
 .digestSource {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0;
   color: var(--ink-3);
 }
-.digestTime { font-family: var(--font-mono); font-size: 12px; color: var(--ink-4); }
+.digestTime { font-family: var(--font-mono); font-size: 13px; color: var(--ink-4); }
 [data-mode="dark"] .digestSource { color: var(--ink); }
 .digestLink {
   display: flex;
@@ -37,8 +36,8 @@
   gap: 4px;
   margin-top: 6px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--lavender);
+  font-size: 13px;
+  color: var(--brand);
   text-decoration: none;
   letter-spacing: 0;
 }
@@ -53,7 +52,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 .moreBtn:hover { background: var(--surface-2); }
@@ -63,15 +62,15 @@
 .refreshBtn {
   width: 26px; height: 26px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: transparent; border: none; border-radius: 7px;
+  background: transparent; border: none; border-radius: var(--radius-sm);
   color: var(--ink-3); cursor: pointer;
 }
 .refreshBtn:hover { background: var(--surface-2); color: var(--ink); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 0.8s linear infinite; }
 
-.empty { font-size: 12.5px; color: var(--ink-4); text-align: center; padding: 12px 0; }
-.error  { font-size: 12.5px; color: var(--coral); padding: 8px 0; }
+.empty { font-size: 14px; color: var(--ink-4); text-align: center; padding: 12px 0; }
+.error  { font-size: 14px; color: var(--down); padding: 8px 0; }
 
 /* hide old */
 .container, .header, .title, .list { all: unset; display: contents; }
@@ -83,7 +82,7 @@
 }
 
 @media (max-width: 768px) {
-  .digestSummary { font-size: 14px; }
+  .digestSummary { font-size: 15px; }
 }
 
 @media (max-width: 768px) {

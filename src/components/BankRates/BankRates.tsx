@@ -64,10 +64,7 @@ export default function BankRates() {
   const toLabel   = flipped ? (calcCurrency || '—') : 'ILS'
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--sage)', '--accent-soft': 'var(--sage-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><Globe size={16} /></span>
         <span className="card-title">{t('bankRates.title', 'FX rates')}</span>

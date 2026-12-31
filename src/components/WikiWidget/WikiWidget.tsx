@@ -44,10 +44,7 @@ export default function WikiWidget({ tabs }: { tabs: ReactNode }): ReactElement 
   }
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--sky)', '--accent-soft': 'var(--sky-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><BookOpen size={16} /></span>
         <span className="card-title">{i18n.t('reading.title')}</span>

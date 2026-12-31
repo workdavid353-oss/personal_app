@@ -66,10 +66,7 @@ export default function NewsDigest() {
   useEffect(() => { fetchDigest() }, [fetchDigest])
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--lavender)', '--accent-soft': 'var(--lavender-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><Sparkles size={16} /></span>
         <span className="card-title">{t('newsDigest.title', 'Daily digest')}</span>

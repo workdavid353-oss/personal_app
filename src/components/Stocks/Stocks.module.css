@@ -1,4 +1,3 @@
-/* restyled: Radix Themes RTL — tokens from index.css */
 /* ─── Add row ─── */
 .addRow {
   display: flex;
@@ -9,12 +8,12 @@
 .addInput {
   flex: 1;
   padding: 7px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   border: 1px solid var(--hair);
   background: var(--surface-2);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 14px;
   outline: none;
 }
 .addInput:focus { border-color: var(--ink-4); }
@@ -23,9 +22,9 @@
   width: 32px; height: 32px;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--radius-sm);
-  background: var(--ink);
+  background: var(--brand);
   border: none;
-  color: var(--bg);
+  color: var(--brand-on);
   cursor: pointer;
 }
 .addBtn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -34,9 +33,9 @@
 .rangeBtns { display: flex; gap: 4px; flex-shrink: 0; }
 .rangeBtn {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   border: 1px solid var(--hair);
   background: var(--surface-2);
   color: var(--ink-3);
@@ -48,7 +47,7 @@
 .refreshAll {
   width: 26px; height: 26px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 7px; background: transparent; border: none;
+  border-radius: var(--radius-sm); background: transparent; border: none;
   color: var(--ink-3); cursor: pointer;
 }
 .refreshAll:hover { background: var(--surface-2); color: var(--ink); }
@@ -63,8 +62,7 @@
   gap: 10px;
   padding: 14px;
   background: var(--surface-2);
-  border-radius: 14px;
-  border-inline-start: 3px solid var(--hair);
+  border-radius: var(--radius);
 }
 
 /* Header */
@@ -83,25 +81,25 @@
 .logo { width: 32px; height: 32px; border-radius: 8px; object-fit: contain; flex-shrink: 0; }
 .logoFallback {
   width: 36px; height: 36px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--surface);
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--brand-on);
   font-family: var(--font-mono);
-  font-size: 12px; font-weight: 600;
+  font-size: 13px; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
 .cardMeta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cardTitleRow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.cardSymbol { font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.cardSymbol { font-family: var(--font-mono); font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
 .exchange {
   font-family: var(--font-mono);
-  font-size: 12px; letter-spacing: 0;
+  font-size: 13px; letter-spacing: 0;
   padding: 1px 5px; border-radius: 4px;
   background: var(--surface); color: var(--ink-4);
 }
-.cardName { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.industry { font-size: 12px; color: var(--ink-4); font-family: var(--font-mono); letter-spacing: 0; }
+.cardName { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.industry { font-size: 13px; color: var(--ink-4); font-family: var(--font-mono); letter-spacing: 0; }
 
 .cardActions { display: flex; gap: 2px; flex-shrink: 0; }
 
@@ -123,23 +121,20 @@
   align-items: center;
   gap: 3px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-size: 14px;
+  border-radius: var(--radius);
 }
 .changeAbs {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
-.up   { background: var(--sage-soft); color: oklch(45% 0.14 150); }
-.down { background: var(--coral-soft); color: oklch(45% 0.14 28); }
-[data-mode="dark"] .up   { color: var(--sage); }
-[data-mode="dark"] .down { color: var(--coral); }
+.up   { color: var(--up); }
+.down { color: var(--down); }
 
 /* Chart */
 .chartWrap { border-radius: 8px; overflow: hidden; }
-.chartUnavailable { font-family: var(--font-mono); font-size: 12px; color: var(--ink-4); }
+.chartUnavailable { font-family: var(--font-mono); font-size: 13px; color: var(--ink-4); }
 
 /* ─── Stats grid ─── */
 .statsGrid {
@@ -152,18 +147,16 @@
 .stat { display: flex; flex-direction: column; gap: 2px; }
 .statLabel {
   font-family: var(--font-mono);
-  font-size: 12px; letter-spacing: 0;
+  font-size: 13px; letter-spacing: 0;
   color: var(--ink-4);
 }
-.statValue { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); }
-.statUp   { color: oklch(45% 0.14 150); }
-.statDown { color: oklch(45% 0.14 28); }
-[data-mode="dark"] .statUp   { color: var(--sage); }
-[data-mode="dark"] .statDown { color: var(--coral); }
+.statValue { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--ink); }
+.statUp   { color: var(--up); }
+.statDown { color: var(--down); }
 
 /* Loading / error */
-.cardLoading { font-size: 12px; color: var(--ink-4); padding: 4px 0; font-family: var(--font-mono); }
-.cardError   { font-size: 12px; color: var(--coral); padding: 4px 0; }
+.cardLoading { font-size: 13px; color: var(--ink-4); padding: 4px 0; font-family: var(--font-mono); }
+.cardError   { font-size: 13px; color: var(--down); padding: 4px 0; }
 
 /* Icon buttons */
 .iconBtn {
@@ -174,7 +167,7 @@
   transition: background 0.12s, color 0.12s;
 }
 .iconBtn:hover { background: var(--surface); color: var(--ink); }
-.removeBtn:hover { color: var(--coral); }
+.removeBtn:hover { color: var(--down); }
 
 /* Tooltip */
 .tooltip {
@@ -183,15 +176,15 @@
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
 }
 .tooltipDate { color: var(--ink-3); display: block; margin-bottom: 4px; }
 .tooltipRow  { display: flex; gap: 8px; justify-content: space-between; color: var(--ink-2); }
 .tooltipLabel { color: var(--ink-4); }
-.tooltipHigh  { color: var(--sage); }
-.tooltipLow   { color: var(--coral); }
+.tooltipHigh  { color: var(--up); }
+.tooltipLow   { color: var(--down); }
 
-.empty { font-size: 12.5px; color: var(--ink-4); text-align: center; padding: 12px 0; }
+.empty { font-size: 14px; color: var(--ink-4); text-align: center; padding: 12px 0; }
 
 /* ─── Touch: finger-sized targets ─── */
 @media (pointer: coarse) {

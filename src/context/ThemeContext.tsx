@@ -16,7 +16,7 @@ interface ThemeContextType {
 const KEY = 'theme'
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 // Keep in sync with the inline script in index.html and --bg in index.css.
-const META_COLORS: Record<Theme, string> = { light: '#f9f9f9', dark: '#111111' }
+const META_COLORS: Record<Theme, string> = { light: '#eef1f5', dark: '#0c0f15' }
 
 function readPref(): ThemePref {
   try {

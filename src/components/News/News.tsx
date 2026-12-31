@@ -68,10 +68,7 @@ export default function News() {
   const visible = filterChannel ? items.filter(i => i.channel === filterChannel) : items
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--magenta)', '--accent-soft': 'var(--magenta-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><Newspaper size={16} /></span>
         <span className="card-title">{t('news.title', 'News')}</span>

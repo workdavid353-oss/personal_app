@@ -96,10 +96,7 @@ export default function Stocks() {
   }
 
   return (
-    <div
-      className="card card-accent"
-      style={{ '--accent': 'var(--tangerine)', '--accent-soft': 'var(--tangerine-soft)' } as React.CSSProperties}
-    >
+    <div className="card card-accent">
       <div className="card-head">
         <span className="card-tag"><TrendingUp size={16} /></span>
         <span className="card-title">{t('stocks.title', 'Watchlist')}</span>

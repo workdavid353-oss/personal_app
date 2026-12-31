@@ -52,13 +52,11 @@ export default function StockCard({ symbol, data, onRemove, onRefresh, range }: 
   const { t } = useTranslation()
   const isLoading = !data || data.loading
   const isUp    = data?.quote ? data.quote.changePct >= 0 : null
-  const color   = isUp === null ? 'var(--hair)' : isUp ? 'var(--sage)' : 'var(--coral)'
-  const colorHex = isUp === null ? '#888' : isUp ? '#22c55e' : '#ef4444'
-  const colorBg  = isUp ? 'rgba(34,197,94,0.07)' : 'rgba(239,68,68,0.07)'
+  const color   = isUp === null ? 'var(--ink-4)' : isUp ? 'var(--up)' : 'var(--down)'
   const chartData = data?.history?.slice(-range) ?? []
 
   return (
-    <div className={styles.card} style={{ borderLeftColor: color }}>
+    <div className={styles.card}>
 
       {/* ── Header: logo + identity + actions ── */}
       <div className={styles.cardHeader}>
@@ -103,27 +101,27 @@ export default function StockCard({ symbol, data, onRemove, onRefresh, range }: 
               {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
               {isUp ? '+' : ''}{data.quote.changePct.toFixed(2)}%
             </span>
-            <span className={styles.changeAbs} style={{ color: colorHex }}>
+            <span className={styles.changeAbs} style={{ color: color }}>
               {isUp ? '+' : ''}{data.quote.change.toFixed(2)}
             </span>
           </div>
 
           {/* Chart */}
           {chartData.length > 0 && (
-            <div className={styles.chartWrap} style={{ background: colorBg }}>
+            <div className={styles.chartWrap}>
               <ResponsiveContainer width="100%" height={80}>
                 <AreaChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id={`grad-${symbol}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%"  stopColor={colorHex} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={colorHex} stopOpacity={0} />
+                      <stop offset="5%"  stopColor={color} stopOpacity={0.16} />
+                      <stop offset="95%" stopColor={color} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="date" hide />
                   <YAxis domain={['auto', 'auto']} hide />
                   <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="close" stroke={colorHex} strokeWidth={1.5}
-                    fill={`url(#grad-${symbol})`} dot={false} activeDot={{ r: 3, fill: colorHex }} />
+                  <Area type="monotone" dataKey="close" stroke={color} strokeWidth={1.5}
+                    fill={`url(#grad-${symbol})`} dot={false} activeDot={{ r: 3, fill: color }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
