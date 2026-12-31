@@ -68,7 +68,8 @@ html[dir="rtl"] .noteTitle { text-align: right; }
 
 @media (max-width: 768px) {
   .search, .categoryBar { margin-bottom: 0; }
-  .notesList { padding-bottom: 16px; }
-  .noteItem { padding: 12px 16px 16px; }
-  .status { padding: 0 16px; border-radius: var(--radius); background: var(--surface); }
+  .categoryRowBar { padding-inline: 12px; }
+  .notesList { gap: 8px; padding-bottom: 16px; }
+  .noteItem { border-radius: 0; padding: 12px 16px 16px; }
+  .status { padding: 0 16px; background: var(--surface); }
 }

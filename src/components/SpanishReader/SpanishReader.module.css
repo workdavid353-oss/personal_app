@@ -34,14 +34,14 @@
 .wikiLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-weight: 600; color: var(--brand); }
 
 @media (max-width: 768px) {
-  .text { padding: 22px 20px; border-radius: var(--radius); background: var(--surface); }
+  .text { padding: 20px 16px; background: var(--surface); }
   .title { margin-bottom: 10px; font-size: 26px; }
   .paragraph { font-size: 21px; }
-  .hint { margin: 0; padding-inline: 4px; }
-  .translation { margin: 0; padding: 16px; }
-  .options { margin: 0; padding: 16px; border: none; border-radius: var(--radius); background: var(--surface); }
+  .hint { margin: 0; padding-inline: 16px; }
+  .translation { margin: 0; border-radius: 0; padding: 16px; }
+  .options { margin: 0; padding: 16px; border: none; background: var(--surface); }
   .optionTitle { font-size: 17px; }
-  .listen { margin: 0; padding-bottom: 16px; }
+  .listen { margin: 0; padding: 4px 12px 16px; }
   .listenBtn { min-height: 54px; }
   .squareBtn { width: 54px; }
 }

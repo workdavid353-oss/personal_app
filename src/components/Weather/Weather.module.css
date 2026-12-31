@@ -60,12 +60,14 @@
 .detailNote { font-size: 13px; color: var(--ink-3); }
 
 @media (max-width: 768px) {
-  .body { gap: 12px; padding-bottom: 16px; }
-  .panel, .hours, .week, .status { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
+  .body { gap: 8px; padding-bottom: 16px; }
+  .body > :global(.chips) { padding-inline: 12px; }
+  .hero, .alert, .detail { border-radius: 0; }
+  .panel, .hours, .week, .status { padding: 14px 16px; background: var(--surface); }
   .panel { --quiet: var(--surface-2); }
   .hours { padding-inline: 8px; }
   .week { padding-block: 6px; }
   .temp { font-size: 72px; }
-  .details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .details { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .detail { padding: 12px; }
 }

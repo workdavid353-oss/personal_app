@@ -112,9 +112,11 @@ html[dir="rtl"] .itemTitle { text-align: right; }
 /* ─── Phones: every group is its own card ─── */
 @media (max-width: 768px) {
   .bar, .filterPanel, .quickAdd, .quickAdd + .filterRow { margin-bottom: 0; }
-  .todoList { gap: 12px; padding-bottom: 16px; }
-  .box { padding: 2px 16px; border-radius: var(--radius); background: var(--surface); }
-  .groupTitle { padding: 4px 6px 8px; font-size: 15px; }
+  .bar, .quickAdd + .filterRow { padding-inline: 12px; }
+  .filterPanel { border-radius: 0; }
+  .todoList { gap: 8px; padding-bottom: 16px; }
+  .box { padding: 2px 16px; background: var(--surface); }
+  .groupTitle { padding: 6px 16px 8px; font-size: 15px; }
   .expandBtn { width: 44px; height: 44px; margin-inline-end: -12px; }
   .submitBtn { min-height: 56px; font-size: 18px; }
   .dangerBtn { min-height: 56px; }

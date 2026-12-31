@@ -47,12 +47,12 @@
 
 /* ─── Phones: one section at a time ─── */
 @media (max-width: 768px) {
-  .body { padding: 0 16px; overscroll-behavior: contain; }
+  .body { padding: 0; overscroll-behavior: contain; }
   .grid { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
   .col { display: contents; }
   .draggable { gap: 0; cursor: auto; }
-  .draggable > :global(.card) + :global(.card) { margin-top: 12px; }
-  .draggable:has(> :global(.card):not(:global(.bare))) { margin-bottom: 12px; }
+  .draggable > :global(.card) + :global(.card) { margin-top: 8px; }
+  .draggable:has(> :global(.card):not(:global(.bare))) { margin-bottom: 8px; }
   .draggable[data-widget="stocks"] { order: 2; }   /* after the rates */
   .collapseBtn { display: none; }
 }

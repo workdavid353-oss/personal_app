@@ -244,7 +244,11 @@ body { -webkit-tap-highlight-color: transparent; }
 .card { --quiet: var(--surface-2); }
 /* On phones some widgets are the whole screen: their parts are the cards, not the widget. */
 @media (max-width: 768px) {
-  .card.bare { --quiet: var(--surface); background: none; padding: 0; gap: 12px; }
+  /* Phones: content runs from edge to edge. Rows of buttons keep a small distance from it. */
+  .card { border-radius: 0; }
+  .card.bare { --quiet: var(--surface); background: none; padding: 0; gap: 8px; }
+  .card.bare > .field-box { border-radius: 0; }
+  .card.bare > .chips { padding-inline: 12px; }
   .card.bare > .card-head, .phone-hide { display: none; }
 }
 @media (min-width: 769px) { .phone-only { display: none !important; } }
@@ -295,3 +299,4 @@ body { -webkit-tap-highlight-color: transparent; }
 .news-bar > .chip { width: 40px; padding: 0; }
 
 .btn-soft svg, .chip svg { flex-shrink: 0; }
+@media (max-width: 768px) { .news-bar { padding-inline: 12px; } }

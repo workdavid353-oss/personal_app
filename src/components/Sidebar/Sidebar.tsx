@@ -28,11 +28,10 @@ const GROUP_PALETTE = [
 ]
 const groupColor = (id: number) => GROUP_PALETTE[Math.abs(id) % GROUP_PALETTE.length]
 
-// On a computer categories start closed and the open ones are remembered. On a phone they start open.
+// Categories start closed; the open ones are remembered.
 const OPEN_KEY = 'links-open-groups'
-const CLOSED_KEY = 'links-closed-groups-phone'
-function loadIds(key: string): Set<number> {
-  try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]')) } catch { return new Set() }
+function loadOpenGroups(): Set<number> {
+  try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]')) } catch { return new Set() }
 }
 
 function Favicon({ url }: { url: string }) {
@@ -64,8 +63,7 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [showHidden, setShowHidden] = useState(false)
-  const [openGroups, setOpenGroups] = useState(() => loadIds(OPEN_KEY))
-  const [closedGroups, setClosedGroups] = useState(() => loadIds(CLOSED_KEY))
+  const [openGroups, setOpenGroups] = useState(loadOpenGroups)
   const [remindersOn, setRemindersOn] = useState<boolean | null>(null)
   const [linkModal, setLinkModal] = useState<{ link: LinkRow | null; groupId: number | null } | null>(null)
   const [groupModal, setGroupModal] = useState<{ group: LinkGroup | null } | null>(null)
@@ -83,12 +81,11 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
   }
 
   function setGroupOpen(id: number, open: boolean) {
-    const [setIds, key, include] = isMobile ? [setClosedGroups, CLOSED_KEY, !open] as const : [setOpenGroups, OPEN_KEY, open] as const
-    setIds(prev => {
+    setOpenGroups(prev => {
       const next = new Set(prev)
-      if (include) next.add(id)
+      if (open) next.add(id)
       else next.delete(id)
-      localStorage.setItem(key, JSON.stringify([...next]))
+      localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
       return next
     })
   }
@@ -304,7 +301,7 @@ export function Sidebar({ onToast, mobileOpen, onMobileOpenChange: setMobileOpen
               )}
 
               {sections.map(({ group, links: rows }, gi) => {
-                const isOpen = !!q || (isMobile ? !closedGroups.has(group.id) : openGroups.has(group.id))
+                const isOpen = !!q || openGroups.has(group.id)
                 const prevGroup = sections[gi - 1]?.group
                 const nextGroup = sections[gi + 1]?.group
                 return (

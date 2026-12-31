@@ -139,33 +139,37 @@
     transition: opacity 0.15s, visibility 0.15s;
   }
   .mobileOpen { opacity: 1; visibility: visible; }
-  .phoneHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(24px, env(safe-area-inset-top)) 20px 14px; font-size: 15px; color: var(--ink-3); }
+  .phoneHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(18px, env(safe-area-inset-top)) 16px 12px; font-size: 15px; color: var(--ink-3); }
   .sidebar h1 { font-size: 30px; line-height: 1.15; color: var(--ink); }
-  .scroll { padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
-  .searchRow { margin-bottom: 12px; }
+  .scroll { padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
+  .searchRow { margin-bottom: 8px; padding-inline: 12px; }
   .search { --quiet: var(--surface); padding-inline: 16px 4px; }
   .search input { font-size: 16px; }
-  .searchRow .iconBtn { width: 46px; height: 46px; border-radius: var(--radius); background: var(--surface); }
+  .searchRow .iconBtn { width: 46px; height: 46px; background: var(--surface); }
   .searchRow .addBtn { background: var(--brand); color: var(--brand-on); }
   .clearSearch { width: 44px; height: 44px; }
 
-  .group { margin-bottom: 12px; }
+  /* Categories are rows of one list; the links open under them. */
+  .group { background: var(--surface); }
+  .group + .group { border-top: 1px solid var(--hair); }
   .groupHeader:hover { background: none; }
-  .groupToggle { min-height: 44px; padding: 0 6px; color: var(--ink-3); }
+  .groupHeader { padding-inline-end: 6px; }
+  .groupToggle { min-height: 52px; padding: 0 16px; }
   .groupName { font-weight: 600; }
-  .linksList, .rows { padding: 2px 16px; border-radius: var(--radius); background: var(--surface); }
+  .group .linksList { padding-bottom: 8px; }
+  .linksList, .rows { padding: 2px 16px; background: var(--surface); }
   .linkRow { min-height: 50px; border-radius: 0; }
   .linkRow:hover { background: none; }
   .linkRow + .linkRow { border-top: 1px solid var(--hair); }
   .linkAnchor { min-height: 48px; gap: 12px; padding: 0; font-weight: 500; }
   .rowTools { margin-inline-end: -10px; }
   .rowBtn { width: 44px; height: 44px; }
-  .quietBtn { min-height: 44px; font-size: 15px; }
-  .notice { align-items: center; padding-block: 4px; }
+  .quietBtn { min-height: 48px; padding-inline: 16px; font-size: 15px; }
+  .notice { align-items: center; margin-bottom: 8px; padding: 4px 16px; border-radius: 0; }
   .notice .textBtn { min-height: 40px; }
 
   .settings { margin-top: 12px; }
-  .settingsTitle { padding: 2px 6px 8px; font-size: 15px; font-weight: 600; color: var(--ink-3); }
+  .settingsTitle { padding: 2px 16px 8px; font-size: 15px; font-weight: 600; color: var(--ink-3); }
   .settingRow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; text-align: start; }
   .rows > * + * { border-top: 1px solid var(--hair); }
   .settingRow > span { flex: 1; font-weight: 500; }

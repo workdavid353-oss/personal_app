@@ -50,3 +50,7 @@
 .timeInput { flex: 0 0 auto; width: 112px; }
 .saveBtn { display: flex; align-items: center; justify-content: center; min-width: 72px; min-height: 44px; padding: 0 16px; border-radius: var(--radius); background: var(--brand); color: var(--brand-on); font-weight: 600; }
 .switch:disabled, .saveBtn:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 768px) {
+  .group { border-radius: 0; }
+  .sectionLabel { padding-inline: 16px; }
+}

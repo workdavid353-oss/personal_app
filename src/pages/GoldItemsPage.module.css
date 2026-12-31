@@ -28,3 +28,11 @@
 
 /* A number is always left to right, so "end" would be the wrong side in Hebrew. */
 [dir="rtl"] .worth { text-align: left; }
+
+@media (max-width: 768px) {
+  .page { gap: 8px; }
+  .page > :first-child { margin-bottom: -8px; }
+  .page > :global(.field-box), .item { border-radius: 0; }
+  .page > :global(.chips) { padding-inline: 12px; }
+  .grid { gap: 8px; }
+}
